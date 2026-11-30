@@ -362,7 +362,17 @@ block content %}
       ></div>
       <p class="field-error" id="task-form-error" role="alert"></p>
 
+     <!-- AI Suggestion Result Box (Gemini vs Groq) -->
+      <div id="ai-suggestion-box" hidden style="margin-bottom: 14px; padding: 12px; border-radius: 10px; border: 1px solid #cbd5e1; background: #f8fafc; font-size: 13px;">
+        <div style="font-weight: 600; margin-bottom: 8px; color: #1e293b;">✨ AI Smart Suggestions (Click to Apply)</div>
+        <div id="ai-suggestion-results" style="display: grid; gap: 8px;"></div>
+      </div>
+
       <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="ai-suggest-btn" style="border-color: #6366f1; color: #4f46e5;">
+          ✨ AI Suggest
+        </button>
+
         <button type="button" class="btn btn-secondary" id="cancel-task-modal">
           Cancel
         </button>
@@ -425,4 +435,117 @@ block content %}
 </div>
 {% endblock %} {% block extra_js %}
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script>
+document.addEventListener("DOMContentLoaded", () => {
+  const aiBtn = document.getElementById("ai-suggest-btn");
+  const titleInput = document.getElementById("task-title");
+  const descInput = document.getElementById("task-description");
+  const categoryInput = document.getElementById("task-category");
+  const prioritySelect = document.getElementById("task-priority");
+  const dueDateInput = document.getElementById("task-due-date");
+  const aiBox = document.getElementById("ai-suggestion-box");
+  const aiResults = document.getElementById("ai-suggestion-results");
+
+  if (!aiBtn) return;
+  const resetAI = () => { aiBox.hidden = true; aiResults.innerHTML = ""; };
+  document.getElementById("add-task-btn")?.addEventListener("click", resetAI);
+  document.getElementById("empty-add-task-btn")?.addEventListener("click", resetAI);
+  document.getElementById("task-form")?.addEventListener("reset", resetAI);
+
+  aiBtn.addEventListener("click", async () => {
+    const title = (titleInput?.value || "").trim();
+    const description = (descInput?.value || "").trim();
+    const due_date = (dueDateInput?.value || "").trim();
+
+    if (!title) {
+      alert("Please enter a Task Title first!");
+      titleInput?.focus();
+      return;
+    }
+
+    aiBtn.disabled = true;
+    aiBtn.textContent = "⏳ Analyzing...";
+    aiBox.hidden = false;
+    aiResults.innerHTML = `<div style="color:#64748b;">Comparing Gemini & Groq insights (Priority, Category, Time & Action Plan)...</div>`;
+
+    try {
+      const res = await fetch("/api/ai/suggest-task", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ title, description, due_date })
+      });
+
+      const data = await res.json();
+      const s = data.suggestions || {};
+      let html = "";
+
+      for (const [provider, info] of Object.entries(s)) {
+        const label = provider.toUpperCase();
+        const badgeColor = provider === "gemini" ? "#4f46e5" : "#0f766e";
+        if (info.status === "success") {
+          const prio = (info.priority || "medium").toLowerCase();
+          const cat = info.category || "General";
+          const est = info.estimated_time || "30 mins";
+          const reason = info.reason || "";
+          const tip = info.action_tip || "";
+
+          html += `
+            <div style="padding:10px 12px; background:#ffffff; border:1px solid #cbd5e1; border-left:4px solid ${badgeColor}; border-radius:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                <div>
+                  <strong style="color:${badgeColor};">${label}</strong>
+                  <span style="color:#64748b; font-size:11px;">(${info.model} • ${info.response_time_ms} ms)</span>
+                </div>
+                <button type="button" class="btn btn-primary apply-ai-btn"
+                  data-cat="${cat}" data-prio="${prio}" data-tip="${tip.replace(/"/g, '&quot;')}" data-est="${est}"
+                  style="padding:4px 10px; font-size:12px;">
+                  Apply
+                </button>
+              </div>
+              <div style="font-size:12.5px; color:#1e293b; margin-bottom:4px;">
+                📁 Category: <b>${cat}</b> &nbsp;|&nbsp;
+                🚦 Priority: <b style="text-transform:capitalize;">${prio}</b> &nbsp;|&nbsp;
+                ⏱️ Est: <b>${est}</b>
+              </div>
+              <div style="font-size:12px; color:#475569; margin-bottom:3px;">
+                💡 <b>Why:</b> ${reason}
+              </div>
+              <div style="font-size:12px; color:#0f172a; background:#f1f5f9; padding:4px 8px; border-radius:5px;">
+                🚀 <b>Action Tip:</b> ${tip}
+              </div>
+            </div>`;
+        } else {
+          html += `
+            <div style="padding:8px 10px; background:#fef2f2; border:1px solid #fecaca; border-radius:8px; color:#b91c1c;">
+              <strong>${label} Error:</strong> ${info.error || info.message || "Failed"}
+            </div>`;
+        }
+      }
+
+      aiResults.innerHTML = html || "<div>No suggestions returned.</div>";
+
+      document.querySelectorAll(".apply-ai-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          if (categoryInput) categoryInput.value = btn.dataset.cat;
+          if (prioritySelect) prioritySelect.value = btn.dataset.prio;
+          if (descInput && btn.dataset.tip) {
+            const currentDesc = descInput.value.trim();
+            const aiNote = `[AI Plan • ${btn.dataset.est}]: ${btn.dataset.tip}`;
+            if (!currentDesc.includes("[AI Plan")) {
+              descInput.value = currentDesc ? `${currentDesc}\n${aiNote}` : aiNote;
+            }
+          }
+          document.querySelectorAll(".apply-ai-btn").forEach(b => b.textContent = "Apply");
+          btn.textContent = "✓ Applied";
+        });
+      });
+    } catch (err) {
+      aiResults.innerHTML = `<div style="color:#b91c1c;">Network error: ${err.message}</div>`;
+    } finally {
+      aiBtn.disabled = false;
+      aiBtn.textContent = "✨ AI Suggest";
+    }
+  });
+});
+</script>
 {% endblock %}

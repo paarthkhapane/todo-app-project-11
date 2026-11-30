@@ -203,12 +203,13 @@ document.addEventListener("DOMContentLoaded", function () {
    * Renders a single task card following the FlowTask design tokens
    */
   function renderTaskCard(task) {
-    const isCompleted =
-      String(task.status || "pending").toLowerCase() === "completed";
+    const status = String(task.status || "pending").toLowerCase();
+    const isCompleted = status === "completed";
+    const isOverdue = status === "overdue";
     const priority = String(task.priority || "medium").toLowerCase();
     const priorityClass = `priority-${priority}`;
-    const statusClass = isCompleted ? "badge-success" : "badge-warning";
-    const statusLabel = isCompleted ? "Completed" : "Pending";
+    const statusClass = isCompleted ? "badge-success" : (isOverdue ? "badge-danger" : "badge-warning");
+    const statusLabel = isCompleted ? "Completed" : (isOverdue ? "Overdue" : "Pending");
     const formattedDate = formatDisplayDate(task.due_date);
 
     return `
@@ -244,7 +245,8 @@ document.addEventListener("DOMContentLoaded", function () {
   function updateStatistics() {
     const total = tasks.length;
     const pending = tasks.filter(function (t) {
-      return String(t.status || "pending").toLowerCase() === "pending";
+      const s = String(t.status || "pending").toLowerCase();
+      return s === "pending" || s === "overdue";
     }).length;
     const completed = tasks.filter(function (t) {
       return String(t.status || "").toLowerCase() === "completed";
@@ -328,7 +330,7 @@ document.addEventListener("DOMContentLoaded", function () {
       const status = String(t.status || "pending").toLowerCase();
 
       // Status filter
-      if (currentFilter === "pending" && status !== "pending") return false;
+      if (currentFilter === "pending" && status !== "pending" && status !== "overdue") return false;
       if (currentFilter === "completed" && status !== "completed") return false;
 
       // Search by task title
