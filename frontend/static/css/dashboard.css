@@ -759,6 +759,201 @@
   cursor: pointer;
 }
 
+/* Refined dashboard surfaces and data-led task summary */
+.sidebar {
+  box-shadow: 4px 0 24px rgba(32, 35, 43, 0.025);
+}
+
+.sidebar-nav {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.nav-item {
+  border-radius: 10px;
+}
+
+.nav-item:hover {
+  background: #f5f5fa;
+}
+
+.nav-item.is-active,
+.nav-item.active,
+.nav-item[aria-current="page"] {
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.dashboard-header {
+  background: rgba(255, 255, 255, 0.96);
+}
+
+.dashboard-content {
+  padding: clamp(24px, 3vw, 40px);
+}
+
+.dashboard-header-title h1,
+.section-heading h2 {
+  letter-spacing: -0.035em;
+}
+
+.section-heading.dashboard-welcome {
+  align-items: center;
+  margin-bottom: 28px;
+}
+
+.stats-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+}
+
+.stat-card {
+  min-height: 148px;
+  border-radius: 16px;
+  padding: 21px;
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.stat-card:hover {
+  border-color: #d9d5fa;
+  box-shadow: 0 10px 24px rgba(32, 35, 43, 0.07);
+}
+
+.stat-card::before {
+  height: 2px;
+  opacity: 0.75;
+}
+
+.stat-card-label {
+  color: var(--color-text-muted);
+  letter-spacing: 0.045em;
+}
+
+.stat-card-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+}
+
+.stat-card-info::before {
+  background: var(--color-primary);
+}
+
+.stat-card-info .stat-card-icon {
+  background: var(--color-primary-soft);
+  color: var(--color-primary);
+}
+
+.stat-card-value {
+  font-size: 2rem;
+  letter-spacing: -0.04em;
+}
+
+.stat-completion {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 12px;
+}
+
+.stat-completion-track {
+  height: 6px;
+  flex: 1;
+  overflow: hidden;
+  border-radius: var(--radius-full);
+  background: #efeff5;
+}
+
+.stat-completion-track span {
+  display: block;
+  width: 0;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--color-success);
+  transition: width var(--transition-standard);
+}
+
+.stat-completion-value {
+  min-width: 34px;
+  color: var(--color-success);
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.task-section-heading {
+  margin-top: 36px;
+}
+
+.filter-tabs {
+  background: #eeeff4;
+  border-color: #e9eaf0;
+}
+
+.filter-tab {
+  min-height: 40px;
+  padding-inline: 16px;
+}
+
+.filter-tab.is-active,
+.filter-tab.active,
+.filter-tab[aria-selected="true"] {
+  box-shadow: 0 2px 6px rgba(32, 35, 43, 0.08);
+}
+
+.task-toolbar {
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  box-shadow: 0 3px 12px rgba(32, 35, 43, 0.025);
+}
+
+.task-search .input,
+.task-sort select {
+  border-radius: 10px;
+}
+
+.task-card {
+  border-radius: 15px;
+  box-shadow: 0 3px 14px rgba(32, 35, 43, 0.035);
+  transition:
+    transform var(--transition-fast),
+    box-shadow var(--transition-fast),
+    border-color var(--transition-fast);
+}
+
+.task-card:hover {
+  border-color: #d9d5fa;
+  box-shadow: 0 10px 24px rgba(32, 35, 43, 0.075);
+}
+
+.task-card-title {
+  letter-spacing: -0.02em;
+}
+
+.task-card-meta {
+  flex-wrap: wrap;
+}
+
+.badge-warning,
+.priority-medium {
+  color: #8a5c00;
+}
+
+.empty-state {
+  border-width: 1px;
+  border-color: #dfe1e9;
+  box-shadow: 0 4px 18px rgba(32, 35, 43, 0.035);
+}
+
+.modal {
+  border: 1px solid rgba(231, 233, 239, 0.9);
+}
+
 /* Mobile responsive layout */
 @media (max-width: 600px) {
   .task-toolbar {
@@ -774,5 +969,44 @@
 
   .task-sort {
     justify-content: space-between;
+  }
+}
+
+@media (max-width: 1100px) {
+  .stats-grid:not(.admin-stats-grid) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 800px) {
+  .dashboard-content {
+    padding: 22px 18px;
+  }
+
+  .stats-grid:not(.admin-stats-grid) {
+    gap: 12px;
+  }
+
+  .stat-card {
+    min-height: 132px;
+    padding: 16px;
+  }
+
+  .section-heading.dashboard-welcome {
+    align-items: stretch;
+  }
+
+  .task-section-heading {
+    margin-top: 28px;
+  }
+}
+
+@media (max-width: 520px) {
+  .dashboard-content {
+    padding: 18px 14px;
+  }
+
+  .stats-grid:not(.admin-stats-grid) {
+    grid-template-columns: 1fr;
   }
 }

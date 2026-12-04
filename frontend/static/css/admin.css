@@ -336,6 +336,41 @@
   font-size: var(--font-size-sm);
 }
 
+.admin-main .dashboard-content {
+  padding: clamp(24px, 3vw, 40px);
+}
+
+.admin-sidebar .nav-item.is-active,
+.admin-sidebar .nav-item.active {
+  box-shadow: inset 3px 0 0 var(--color-primary);
+}
+
+.admin-stats-grid .stat-card,
+.analytics-card,
+.admin-table-container {
+  border-radius: 15px;
+}
+
+.analytics-card {
+  box-shadow: 0 4px 18px rgba(32, 35, 43, 0.035);
+}
+
+.admin-toolbar {
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+}
+
+.admin-toolbar .input,
+.toolbar-filters .select {
+  border-radius: 10px;
+}
+
+.admin-table tbody tr {
+  transition: background var(--transition-fast);
+}
+
 /* ========================================================
    Responsive Breakpoints
    ======================================================== */
@@ -350,6 +385,10 @@
 }
 
 @media (max-width: 800px) {
+  .admin-main .dashboard-content {
+    padding: 20px 16px;
+  }
+
   .admin-stats-grid {
     grid-template-columns: 1fr;
   }
