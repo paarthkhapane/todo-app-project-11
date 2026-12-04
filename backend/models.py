@@ -155,8 +155,17 @@ class Project(db.Model):
         lazy=True, cascade="all, delete-orphan"
     )
 
-    def to_dict(self):
-        return {
+    def to_dict(self, include_tasks=False):
+        total_tasks = len(self.tasks) if self.tasks else 0
+        completed_tasks = (
+            sum(1 for t in self.tasks if t.status == "completed")
+            if self.tasks else 0
+        )
+        progress_percentage = (
+            round((completed_tasks / total_tasks) * 100, 1)
+            if total_tasks > 0 else 0.0
+        )
+        data = {
             "id": self.id,
             "user_id": self.user_id,
             "name": self.name,
@@ -164,9 +173,15 @@ class Project(db.Model):
             "start_date": self.start_date.isoformat() if self.start_date else None,
             "due_date": self.due_date.isoformat() if self.due_date else None,
             "status": self.status,
+            "total_tasks": total_tasks,
+            "completed_tasks": completed_tasks,
+            "progress_percentage": progress_percentage,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }
+        if include_tasks:
+            data["tasks"] = [task.to_dict() for task in self.tasks]
+        return data
 
 
 class Task(db.Model):
