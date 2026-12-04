@@ -9,6 +9,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const boardEl = document.getElementById("kanban-board");
   const feedbackEl = document.getElementById("kanban-feedback");
   const refreshBtn = document.getElementById("refresh-kanban");
+  const projectFilterEl = document.getElementById("kanban-project-filter");
 
   if (!boardEl) return;
 
@@ -20,6 +21,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const VALID_STATUSES = new Set(["pending", "in_progress", "completed"]);
 
   let draggedTaskId = null;
+  let activeProjectFilter = "all";
   const inFlightTaskIds = new Set();
 
   function getApiRequest() {
@@ -92,6 +94,75 @@ document.addEventListener("DOMContentLoaded", function () {
     return col ? col.label : status;
   }
 
+  function getProjects() {
+    return window.FlowProjects &&
+      typeof window.FlowProjects.getProjects === "function"
+      ? window.FlowProjects.getProjects()
+      : [];
+  }
+
+  function getProjectNameForTask(task) {
+    if (task && task.project) return task.project;
+    if (task && task.project_id !== null && task.project_id !== undefined) {
+      const match = getProjects().find(function (p) {
+        return String(p.id) === String(task.project_id);
+      });
+      if (match) return match.name;
+    }
+    return "";
+  }
+
+  function syncProjectFilterOptions() {
+    if (!projectFilterEl) return;
+    const known = new Map();
+    getProjects().forEach(function (p) {
+      known.set(String(p.id), p.name);
+    });
+    getTasks().forEach(function (t) {
+      if (
+        t.project_id !== null &&
+        t.project_id !== undefined &&
+        t.project_id !== "" &&
+        !known.has(String(t.project_id))
+      ) {
+        known.set(String(t.project_id), t.project || `Project #${t.project_id}`);
+      }
+    });
+
+    const prev = activeProjectFilter;
+    let html =
+      '<option value="all">All Tasks</option>' +
+      '<option value="__individual__">Individual Tasks (No Project)</option>';
+    known.forEach(function (name, id) {
+      html += `<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`;
+    });
+    projectFilterEl.innerHTML = html;
+
+    if (prev === "all" || prev === "__individual__" || known.has(prev)) {
+      projectFilterEl.value = prev;
+    } else {
+      activeProjectFilter = "all";
+      projectFilterEl.value = "all";
+    }
+  }
+
+  function getVisibleKanbanTasks() {
+    const allTasks = getTasks();
+    if (activeProjectFilter === "all") return allTasks;
+    if (activeProjectFilter === "__individual__") {
+      return allTasks.filter(function (t) {
+        return (
+          t.project_id === null ||
+          t.project_id === undefined ||
+          t.project_id === ""
+        );
+      });
+    }
+    return allTasks.filter(function (t) {
+      return String(t.project_id) === String(activeProjectFilter);
+    });
+  }
+
   function renderKanbanCard(task) {
     const taskId = String(task.id);
     const status = VALID_STATUSES.has(String(task.status || "").toLowerCase())
@@ -99,6 +170,7 @@ document.addEventListener("DOMContentLoaded", function () {
       : "pending";
     const priority = String(task.priority || "medium").toLowerCase();
     const dueLabel = formatDate(task.due_date);
+    const projectName = getProjectNameForTask(task);
     const isUpdating = inFlightTaskIds.has(taskId);
 
     const statusOptionsHtml = COLUMNS.map(function (col) {
@@ -117,6 +189,7 @@ document.addEventListener("DOMContentLoaded", function () {
         <div class="task4-kanban-card-meta">
           <span class="priority-badge priority-${escapeHtml(priority)}">${escapeHtml(priority)}</span>
           ${task.category ? `<span class="badge-category">🏷️ ${escapeHtml(task.category)}</span>` : ""}
+          ${projectName ? `<span class="task4-badge-project">📁 ${escapeHtml(projectName)}</span>` : ""}
         </div>
         <div class="task4-kanban-card-controls">
           <select
@@ -141,7 +214,8 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   function renderKanban() {
-    const tasks = getTasks();
+    syncProjectFilterOptions();
+    const tasks = getVisibleKanbanTasks();
     boardEl.innerHTML = COLUMNS.map(function (col) {
       const items = tasks.filter(function (t) {
         const normalized = String(t.status || "pending").toLowerCase();
@@ -331,7 +405,27 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
 
+  if (projectFilterEl) {
+    projectFilterEl.addEventListener("change", function () {
+      activeProjectFilter = projectFilterEl.value || "all";
+      renderKanban();
+    });
+  }
+
+  function setProjectFilter(filterVal) {
+    activeProjectFilter = filterVal ? String(filterVal) : "all";
+    syncProjectFilterOptions();
+    if (projectFilterEl) {
+      projectFilterEl.value = activeProjectFilter;
+    }
+    renderKanban();
+  }
+
   document.addEventListener("flowtask:tasks-updated", function () {
+    renderKanban();
+  });
+
+  document.addEventListener("flowtask:projects-updated", function () {
     renderKanban();
   });
 
@@ -340,5 +434,10 @@ document.addEventListener("DOMContentLoaded", function () {
   window.FlowKanban = {
     renderKanban: renderKanban,
     moveTaskToStatus: moveTaskToStatus,
+    setProjectFilter: setProjectFilter,
+    getProjectFilter: function () {
+      return activeProjectFilter;
+    },
+    getVisibleTasks: getVisibleKanbanTasks,
   };
 });

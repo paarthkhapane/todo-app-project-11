@@ -87,6 +87,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // DOM Elements - Task Container
   const taskContainer = document.getElementById("task-container");
+  const taskFeedbackEl = document.getElementById("task-feedback");
   // DOM Elements - Search & Sort
   const taskSearchInput = document.getElementById("task-search-input");
   const taskSortSelect = document.getElementById("task-sort-select");
@@ -102,6 +103,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const taskPriorityInput = document.getElementById("task-priority");
   const taskStatusInput = document.getElementById("task-status");
   const taskCategoryInput = document.getElementById("task-category");
+  const taskProjectInput = document.getElementById("task-project");
   const taskDateInput = document.getElementById("task-due-date");
   const taskModalFeedback = document.getElementById("task-modal-feedback");
   const saveTaskBtn = document.getElementById("save-task-btn");
@@ -215,6 +217,23 @@ document.addEventListener("DOMContentLoaded", function () {
   /**
    * Renders a single task card following the FlowTask design tokens
    */
+  function getProjectNameForTask(task) {
+    if (task && task.project) return task.project;
+    if (
+      task &&
+      task.project_id !== null &&
+      task.project_id !== undefined &&
+      window.FlowProjects &&
+      typeof window.FlowProjects.getProjects === "function"
+    ) {
+      const match = window.FlowProjects.getProjects().find(function (p) {
+        return String(p.id) === String(task.project_id);
+      });
+      if (match) return match.name;
+    }
+    return "";
+  }
+
   function renderTaskCard(task) {
     const status = String(task.status || "pending").toLowerCase();
     const isCompleted = status === "completed";
@@ -232,6 +251,7 @@ document.addEventListener("DOMContentLoaded", function () {
         ? "In Progress"
         : "Pending";
     const formattedDate = formatDisplayDate(task.due_date);
+    const projectName = getProjectNameForTask(task);
 
     return `
             <article class="task-card ${isCompleted ? "is-completed" : ""}" data-task-id="${escapeHtml(String(task.id))}">
@@ -244,6 +264,7 @@ document.addEventListener("DOMContentLoaded", function () {
                 <div class="task-card-meta">
                     <span class="due-date">📅 Due ${escapeHtml(formattedDate)}</span>
                     ${task.category ? `<span class="badge-category" title="Category: ${escapeHtml(task.category)}">🏷️ ${escapeHtml(task.category)}</span>` : ""}
+                    ${projectName ? `<span class="task4-badge-project" title="Project: ${escapeHtml(projectName)}">📁 ${escapeHtml(projectName)}</span>` : ""}
                 </div>
                 <div class="task-card-actions">
                     <button type="button" class="btn btn-secondary btn-sm" data-action="toggle-status" data-task-id="${escapeHtml(String(task.id))}">
@@ -656,7 +677,42 @@ document.addEventListener("DOMContentLoaded", function () {
     }
   }
 
-  function openTaskModal(mode, task) {
+  function syncTaskProjectSelect(selectedProjectId) {
+    if (!taskProjectInput) return;
+    const projectsList =
+      window.FlowProjects &&
+      typeof window.FlowProjects.getProjects === "function"
+        ? window.FlowProjects.getProjects()
+        : [];
+    const currentVal =
+      selectedProjectId !== undefined
+        ? String(selectedProjectId || "")
+        : String(taskProjectInput.value || "");
+    taskProjectInput.innerHTML =
+      '<option value="">No Project (Individual Task)</option>' +
+      projectsList
+        .map(function (p) {
+          return `<option value="${escapeHtml(String(p.id))}">${escapeHtml(p.name)}</option>`;
+        })
+        .join("");
+    if (
+      currentVal &&
+      projectsList.some(function (p) {
+        return String(p.id) === currentVal;
+      })
+    ) {
+      taskProjectInput.value = currentVal;
+    } else {
+      taskProjectInput.value = "";
+    }
+  }
+
+  document.addEventListener("flowtask:projects-updated", function () {
+    syncTaskProjectSelect();
+    renderTaskView();
+  });
+
+  function openTaskModal(mode, task, options) {
     if (!taskModal) return;
 
     closeDeleteModal();
@@ -678,6 +734,7 @@ document.addEventListener("DOMContentLoaded", function () {
       if (taskStatusInput)
         taskStatusInput.value = (task.status || "pending").toLowerCase();
       if (taskCategoryInput) taskCategoryInput.value = task.category || "";
+      syncTaskProjectSelect(task.project_id);
       if (taskDateInput)
         taskDateInput.value = task.due_date
           ? String(task.due_date).substring(0, 10)
@@ -693,6 +750,9 @@ document.addEventListener("DOMContentLoaded", function () {
       if (taskForm) taskForm.reset();
       if (taskStatusInput) taskStatusInput.value = "pending";
       if (taskCategoryInput) taskCategoryInput.value = "";
+      syncTaskProjectSelect(
+        options && options.defaultProjectId ? options.defaultProjectId : "",
+      );
     }
 
     taskModal.hidden = false;
@@ -755,6 +815,8 @@ document.addEventListener("DOMContentLoaded", function () {
       const priority = taskPriorityInput ? taskPriorityInput.value : "medium";
       const status = taskStatusInput ? taskStatusInput.value : "pending";
       const category = taskCategoryInput ? taskCategoryInput.value.trim() : "";
+      const projectRaw = taskProjectInput ? taskProjectInput.value : "";
+      const projectId = projectRaw ? Number(projectRaw) : null;
 
       let isValid = true;
       let firstInvalid = null;
@@ -800,6 +862,7 @@ document.addEventListener("DOMContentLoaded", function () {
         status: status,
         due_date: dueDate,
         category: category,
+        project_id: projectId,
       };
 
       const originalBtnText = saveTaskBtn
@@ -813,7 +876,68 @@ document.addEventListener("DOMContentLoaded", function () {
       }
 
       try {
+        function showProjectPersistenceNotice(message, type) {
+          const targets = [
+            taskFeedbackEl,
+            document.getElementById("projects-feedback"),
+          ];
+          targets.forEach(function (el) {
+            if (!el) return;
+            if (!message) {
+              el.hidden = true;
+              el.textContent = "";
+              el.className = "task4-feedback";
+              return;
+            }
+            el.hidden = false;
+            el.className = `task4-feedback feedback-${type || "info"}`;
+            el.textContent = message;
+          });
+        }
+
+        function checkProjectPersistenceWarning(savedTask, requestedProjectId, hadProjectBefore) {
+          const returnedProjectId =
+            savedTask &&
+            savedTask.project_id !== undefined &&
+            savedTask.project_id !== null &&
+            savedTask.project_id !== ""
+              ? String(savedTask.project_id)
+              : "";
+          if (
+            requestedProjectId !== null &&
+            returnedProjectId !== String(requestedProjectId)
+          ) {
+            showProjectPersistenceNotice(
+              "Task was saved as an individual task, but the selected project assignment (project_id) was not persisted by the backend (awaiting backend integration).",
+              "error",
+            );
+            return;
+          }
+          if (
+            requestedProjectId === null &&
+            hadProjectBefore &&
+            returnedProjectId !== ""
+          ) {
+            showProjectPersistenceNotice(
+              "Task was saved, but clearing the project association (project_id) was not persisted by the backend (awaiting backend integration).",
+              "error",
+            );
+            return;
+          }
+          showProjectPersistenceNotice("", "info");
+        }
+
         if (activeEditingTaskId) {
+          const previousTask = tasks.find(function (t) {
+            return String(t.id) === String(activeEditingTaskId);
+          });
+          const hadProjectBefore = Boolean(
+            previousTask &&
+              previousTask.project_id !== null &&
+              previousTask.project_id !== undefined &&
+              previousTask.project_id !== "",
+          );
+
           // Update existing task via PUT
           const response = await apiRequest(
             `/api/tasks/${activeEditingTaskId}`,
@@ -832,6 +956,11 @@ document.addEventListener("DOMContentLoaded", function () {
               tasks[idx] = updatedTask;
             }
             closeTaskModal();
+            checkProjectPersistenceWarning(
+              updatedTask,
+              projectId,
+              hadProjectBefore,
+            );
             renderTaskView();
             updateStatistics();
             notifyTasksUpdated();
@@ -857,6 +986,7 @@ document.addEventListener("DOMContentLoaded", function () {
             const newTask = await response.json();
             tasks.unshift(newTask);
             closeTaskModal();
+            checkProjectPersistenceWarning(newTask, projectId, false);
             renderTaskView();
             updateStatistics();
             notifyTasksUpdated();
@@ -1128,6 +1258,22 @@ document.addEventListener("DOMContentLoaded", function () {
     notifyTasksUpdated();
   }
 
+  function clearProjectFromTasks(projectId) {
+    let changed = false;
+    tasks.forEach(function (t) {
+      if (String(t.project_id) === String(projectId)) {
+        t.project_id = null;
+        t.project = null;
+        changed = true;
+      }
+    });
+    if (changed) {
+      renderTaskView();
+      updateStatistics();
+      notifyTasksUpdated();
+    }
+  }
+
   // Expose programmatic test and integration interface
   window.FlowTask = {
     getTasks: function () {
@@ -1142,6 +1288,7 @@ document.addEventListener("DOMContentLoaded", function () {
     fetchTasks: fetchTasks,
     apiRequest: apiRequest,
     updateTaskInMemory: updateTaskInMemory,
+    clearProjectFromTasks: clearProjectFromTasks,
     setFilter: setFilter,
     setSidebarActive: setSidebarActive,
     openTaskModal: openTaskModal,
