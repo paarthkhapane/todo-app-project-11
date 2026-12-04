@@ -92,6 +92,24 @@ except ImportError:
         admin_required
     )
 
+# Task 4: Projects, project attachments, CSV import/export (see projects_api.py)
+try:
+    from projects_api import (
+        projects_bp,
+        resolve_project_id,
+        prepare_uploads,
+        EXTENSION_MIME_TYPES,
+    )
+except ImportError:
+    from backend.projects_api import (
+        projects_bp,
+        resolve_project_id,
+        prepare_uploads,
+        EXTENSION_MIME_TYPES,
+    )
+
+app.register_blueprint(projects_bp)
+
 
 # ==========================================
 # 1. Frontend Page Routes
@@ -270,17 +288,6 @@ def create_task(current_user):
         priority = priority_raw.lower()
     else:
         priority = "medium"
-
-    # Parse optional due_date
-    # due_date = None
-    # if due_date_raw:
-    #     try:
-    #         due_date = datetime.fromisoformat(due_date_raw)
-    #     except (ValueError, TypeError):
-    #         return jsonify({
-    #             "error": "Invalid 'due_date' format. Please use ISO 8601 format (e.g., YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS)"
-    #         }), 400
-    # Parse optional due_date
     due_date = None
     if due_date_raw:
         try:
@@ -291,7 +298,7 @@ def create_task(current_user):
             }), 400
 
     # Prevent tasks from being created with past due dates
-    if due_date and due_date.date() < datetime.now().date():
+    if due_date is not None and due_date.date() < datetime.now().date():
         return jsonify({
             "error": "Due date cannot be in the past."
         }), 400
@@ -320,6 +327,13 @@ def create_task(current_user):
         if cat_obj and cat_obj.user_id == current_user.id:
             category_id = cat_obj.id
 
+    # Resolve optional project scoped to authenticated user
+    project_id = None
+    if "project_id" in data:
+        project_id, project_error = resolve_project_id(current_user, data.get("project_id"))
+        if project_error:
+            return project_error
+
     # 4. Instantiate Task object bound to authenticated user
     task = Task(
         user_id=current_user.id,
@@ -337,7 +351,8 @@ def create_task(current_user):
         db.session.add(task)
         db.session.commit()
         return jsonify(task.to_dict()), 201
-    except Exception:
+    except Exception as e:
+        app.logger.exception("Failed to create task")
         db.session.rollback()
         return jsonify({"error": "Database error while creating task"}), 500
 
@@ -349,7 +364,8 @@ def get_tasks(current_user):
     try:
         tasks = Task.query.filter_by(user_id=current_user.id).all()
         return jsonify([task.to_dict() for task in tasks]), 200
-    except Exception:
+    except Exception as e:
+        app.logger.exception("Failed to fetch tasks")
         return jsonify({"error": "Database error while fetching tasks"}), 500
 
 
@@ -423,19 +439,6 @@ def update_task(current_user, task_id):
                     "error": f"Invalid 'priority'. Allowed values: {', '.join(sorted(VALID_PRIORITIES))}"
                 }), 400
             task.priority = priority_raw.lower()
-
-    # # 8. Validate and update 'due_date' if provided
-    # if "due_date" in data:
-    #     due_date_raw = data.get("due_date")
-    #     if due_date_raw is None or due_date_raw == "":
-    #         task.due_date = None
-    #     else:
-    #         try:
-    #             task.due_date = datetime.fromisoformat(due_date_raw)
-    #         except (ValueError, TypeError):
-    #             return jsonify({
-    #                 "error": "Invalid 'due_date' format. Please use ISO 8601 format (e.g., YYYY-MM-DD or YYYY-MM-DDTHH:MM:SS)"
-    #             }), 400
     # 8. Validate and update 'due_date' if provided
     if "due_date" in data:
         due_date_raw = data.get("due_date")
@@ -513,7 +516,19 @@ def delete_task(current_user, task_id):
     if task.user_id != current_user.id:
         return jsonify({"error": "You do not have permission to delete this task"}), 403
 
-    # 3. Collect attachment paths before cascading delete, commit DB first, then remove files
+    # 3. Collect attachment file paths scoped to this task before DB deletion
+    try:
+        task_attachments = TaskAttachment.query.filter_by(task_id=task.id).all()
+    except Exception:
+        return jsonify({"error": "Database error while fetching task attachments"}), 500
+
+    attachment_paths = []
+    for attachment in task_attachments:
+        file_path = _resolve_upload_path(attachment.stored_filename)
+        if file_path is not None:
+            attachment_paths.append(file_path)
+
+    # 4. Delete the task (and cascaded attachment records) and commit transaction
     try:
         attachment_paths = _collect_upload_paths(
             TaskAttachment.query.filter_by(task_id=task.id).all()
@@ -524,7 +539,16 @@ def delete_task(current_user, task_id):
         db.session.rollback()
         return jsonify({"error": "Database error while deleting task"}), 500
 
-    _delete_upload_paths(attachment_paths)
+    # 5. Remove associated physical files inside UPLOAD_DIR after successful commit
+    for file_path in attachment_paths:
+        try:
+            file_path.unlink(missing_ok=True)
+        except OSError:
+            app.logger.exception(
+                "Failed to remove attachment file during task deletion: %s",
+                file_path,
+            )
+
     return jsonify({"message": "Task deleted successfully"}), 200
 
 
@@ -770,6 +794,211 @@ def delete_project(current_user, project_id):
 
     _delete_upload_paths(attachment_paths)
     return jsonify({"message": "Project deleted successfully"}), 200
+  
+# 4B. Protected Task Attachment Endpoints
+# ==========================================
+
+# Same allowlist as project attachments (defined once in projects_api.py)
+ALLOWED_ATTACHMENT_EXTENSIONS = set(EXTENSION_MIME_TYPES)
+MAX_TASK_ATTACHMENTS_BYTES = 10 * 1024 * 1024  # 10 MB
+
+
+def _get_owned_task(current_user, task_id):
+    """Fetch a task by ID and verify it belongs to current_user."""
+    try:
+        task = db.session.get(Task, task_id)
+    except Exception:
+        return None, (jsonify({"error": "Database error while fetching task"}), 500)
+
+    if not task:
+        return None, (jsonify({"error": "Task not found"}), 404)
+
+    if task.user_id != current_user.id:
+        return None, (jsonify({"error": "You do not have permission to access this task"}), 403)
+
+    return task, None
+
+
+def _get_owned_task_attachment(current_user, task_id, attachment_id):
+    """Verify task ownership and fetch an attachment belonging to that task."""
+    task, err = _get_owned_task(current_user, task_id)
+    if err:
+        return None, None, err
+
+    try:
+        attachment = db.session.get(TaskAttachment, attachment_id)
+    except Exception:
+        return None, None, (jsonify({"error": "Database error while fetching attachment"}), 500)
+
+    if not attachment or attachment.task_id != task.id or attachment.user_id != current_user.id:
+        return None, None, (jsonify({"error": "Attachment not found"}), 404)
+
+    return task, attachment, None
+
+
+def _resolve_upload_path(stored_filename):
+    """Resolve stored_filename inside UPLOAD_DIR and prevent path traversal."""
+    if not stored_filename or not isinstance(stored_filename, str):
+        return None
+    upload_root = UPLOAD_DIR.resolve()
+    target_path = (upload_root / stored_filename).resolve()
+    if target_path.parent != upload_root:
+        return None
+    return target_path
+
+
+@app.route("/api/tasks/<int:task_id>/attachments", methods=["POST"])
+@token_required
+def upload_task_attachments(current_user, task_id):
+    """Upload one or more attachments for an owned task."""
+    task, err = _get_owned_task(current_user, task_id)
+    if err:
+        return err
+
+    uploaded_files = [
+        file_obj
+        for key in request.files
+        for file_obj in request.files.getlist(key)
+        if file_obj and file_obj.filename
+    ]
+    if not uploaded_files:
+        return jsonify({"error": "No files provided for upload"}), 400
+
+    # Validate names, extensions and file contents; measure sizes before saving anything
+    prepared_files, new_total_bytes, upload_error = prepare_uploads(uploaded_files)
+    if upload_error:
+        return upload_error
+
+    # Enforce 10 MB combined attachment limit per task. The task row and its
+    # attachment sizes are read with locking reads so simultaneous uploads
+    # cannot both pass the check.
+    try:
+        db.session.query(Task.id).filter(Task.id == task.id).with_for_update().first()
+        size_rows = (
+            db.session.query(TaskAttachment.file_size)
+            .filter(TaskAttachment.task_id == task.id)
+            .with_for_update()
+            .all()
+        )
+        existing_total_bytes = sum(int(row[0] or 0) for row in size_rows)
+    except Exception:
+        app.logger.exception("Failed to check task attachment size")
+        db.session.rollback()
+        return jsonify({"error": "Database error while checking attachment size limit"}), 500
+
+    if existing_total_bytes + new_total_bytes > MAX_TASK_ATTACHMENTS_BYTES:
+        db.session.rollback()
+        return jsonify({
+            "error": "Total attachment size for this task cannot exceed 10 MB"
+        }), 400
+
+    # Ensure upload directory exists and save files + database records atomically
+    try:
+        UPLOAD_DIR.mkdir(parents=True, exist_ok=True)
+    except OSError:
+        return jsonify({"error": "Server error while preparing upload storage"}), 500
+
+    saved_paths = []
+    created_attachments = []
+    try:
+        for item in prepared_files:
+            dest_path = _resolve_upload_path(item["stored_filename"])
+            if dest_path is None:
+                raise ValueError("Invalid destination filename")
+            item["file_obj"].save(str(dest_path))
+            saved_paths.append(dest_path)
+
+            attachment = TaskAttachment(
+                task_id=task.id,
+                user_id=current_user.id,
+                original_filename=item["original_filename"],
+                stored_filename=item["stored_filename"],
+                file_type=item["file_type"],
+                file_size=item["file_size"],
+            )
+            db.session.add(attachment)
+            created_attachments.append(attachment)
+
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+        for path in saved_paths:
+            try:
+                path.unlink(missing_ok=True)
+            except OSError:
+                pass
+        return jsonify({"error": "Failed to save uploaded attachments"}), 500
+
+    return jsonify({
+        "message": f"{len(created_attachments)} attachment(s) uploaded successfully",
+        "attachments": [att.to_dict() for att in created_attachments],
+    }), 201
+
+
+@app.route("/api/tasks/<int:task_id>/attachments", methods=["GET"])
+@token_required
+def list_task_attachments(current_user, task_id):
+    """List attachment metadata for an owned task."""
+    task, err = _get_owned_task(current_user, task_id)
+    if err:
+        return err
+
+    try:
+        attachments = (
+            TaskAttachment.query
+            .filter_by(task_id=task.id)
+            .order_by(TaskAttachment.uploaded_at.desc())
+            .all()
+        )
+        return jsonify([att.to_dict() for att in attachments]), 200
+    except Exception:
+        return jsonify({"error": "Database error while fetching attachments"}), 500
+
+
+@app.route("/api/tasks/<int:task_id>/attachments/<int:attachment_id>/download", methods=["GET"])
+@token_required
+def download_task_attachment(current_user, task_id, attachment_id):
+    """Download or preview an attachment belonging to an owned task."""
+    _, attachment, err = _get_owned_task_attachment(current_user, task_id, attachment_id)
+    if err:
+        return err
+
+    file_path = _resolve_upload_path(attachment.stored_filename)
+    if file_path is None or not file_path.is_file():
+        return jsonify({"error": "Attachment file not found"}), 404
+
+    as_attachment = request.args.get("download", "").lower() in {"1", "true", "yes"}
+    return send_from_directory(
+        str(UPLOAD_DIR.resolve()),
+        attachment.stored_filename,
+        mimetype=attachment.file_type,
+        as_attachment=as_attachment,
+        download_name=attachment.original_filename,
+    )
+
+
+@app.route("/api/tasks/<int:task_id>/attachments/<int:attachment_id>", methods=["DELETE"])
+@token_required
+def delete_task_attachment(current_user, task_id, attachment_id):
+    """Delete an attachment file and its database record for an owned task."""
+    _, attachment, err = _get_owned_task_attachment(current_user, task_id, attachment_id)
+    if err:
+        return err
+
+    file_path = _resolve_upload_path(attachment.stored_filename)
+    if file_path is not None:
+        try:
+            file_path.unlink(missing_ok=True)
+        except OSError:
+            return jsonify({"error": "Failed to delete attachment file from storage"}), 500
+
+    try:
+        db.session.delete(attachment)
+        db.session.commit()
+        return jsonify({"message": "Attachment deleted successfully"}), 200
+    except Exception:
+        db.session.rollback()
+        return jsonify({"error": "Database error while deleting attachment"}), 500
 
 
 # ==========================================

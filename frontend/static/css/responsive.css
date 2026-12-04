@@ -75,19 +75,28 @@
     display: none !important;
   }
 
-  /* Grid with 3 equal columns for primary destinations */
+  /* Keep every destination reachable in a single, horizontally scrollable row. */
   .sidebar-nav {
-    display: grid !important;
-    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    display: flex !important;
+    flex-direction: row !important;
     width: 100%;
-    max-width: 440px;
+    max-width: none;
     margin: 0 auto;
     gap: var(--space-1);
     align-items: center;
+    overflow-x: auto;
+    overflow-y: hidden;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+  }
+
+  .sidebar-nav::-webkit-scrollbar {
+    display: none;
   }
 
   .nav-item {
     display: flex !important;
+    flex: 0 0 76px;
     flex-direction: column !important;
     align-items: center !important;
     justify-content: center !important;
@@ -113,10 +122,13 @@
     font-size: 0.6875rem;
     font-weight: 600;
     line-height: 1.1;
-    white-space: nowrap;
+    white-space: normal;
     overflow: hidden;
     text-overflow: ellipsis;
     max-width: 100%;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
   }
 
   .nav-item.is-active,
@@ -339,5 +351,19 @@
 
   .analytics-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 800px) {
+  .dashboard-content,
+  .admin-main .dashboard-content {
+    padding: 22px 18px;
+  }
+}
+
+@media (max-width: 520px) {
+  .dashboard-content,
+  .admin-main .dashboard-content {
+    padding: 18px 14px;
   }
 }
