@@ -31,11 +31,6 @@ block content %}
         <span class="nav-label">Completed</span>
       </a>
 
-      <a href="#task4-projects" class="nav-item task4-nav" data-task4-tab="projects"><span class="nav-icon" aria-hidden="true">▣</span><span class="nav-label">Projects</span></a>
-      <a href="#task4-attachments" class="nav-item task4-nav" data-task4-tab="attachments"><span class="nav-icon" aria-hidden="true">⌁</span><span class="nav-label">Attachments</span></a>
-      <a href="#task4-csv" class="nav-item task4-nav" data-task4-tab="csv"><span class="nav-icon" aria-hidden="true">⇅</span><span class="nav-label">CSV Import / Export</span></a>
-      <a href="#task4-kanban" class="nav-item task4-nav" data-task4-tab="kanban"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label">Kanban Board</span></a>
-
       <a
         href="#task4-projects"
         class="nav-item task4-nav"
@@ -395,7 +390,11 @@ block content %}
                 files.
               </p>
             </div>
-            <button class="btn btn-primary" id="create-project-btn" type="button">
+            <button
+              class="btn btn-primary"
+              id="create-project-btn"
+              type="button"
+            >
               <span>+</span> Create Project
             </button>
           </div>
@@ -483,7 +482,11 @@ block content %}
                   Individual Tasks (No Project)
                 </option>
               </select>
-              <button class="btn btn-secondary" id="refresh-kanban" type="button">
+              <button
+                class="btn btn-secondary"
+                id="refresh-kanban"
+                type="button"
+              >
                 Refresh board
               </button>
             </div>
@@ -496,7 +499,9 @@ block content %}
             hidden
           ></p>
           <div class="task4-kanban" id="kanban-board">
-            <div class="task4-empty">Your tasks will appear here when loaded.</div>
+            <div class="task4-empty">
+              Your tasks will appear here when loaded.
+            </div>
           </div>
         </section>
 
@@ -574,7 +579,9 @@ block content %}
             hidden
           ></p>
           <div id="attachment-list" class="task4-attachment-list">
-            <div class="task4-empty">Select a task to view its attachments.</div>
+            <div class="task4-empty">
+              Select a task to view its attachments.
+            </div>
           </div>
 
           <!-- Separate Project Attachments Manager (50 MB combined limit) -->
@@ -583,8 +590,8 @@ block content %}
               <div>
                 <h3>Project attachments</h3>
                 <p class="muted small">
-                  Manage files separately per project. Maximum combined size:
-                  50 MB per project.
+                  Manage files separately per project. Maximum combined size: 50
+                  MB per project.
                 </p>
               </div>
             </div>
@@ -765,11 +772,7 @@ block content %}
                 <span class="muted small" id="csv-file-name"
                   >No file selected</span
                 >
-                <input
-                  id="csv-file"
-                  type="file"
-                  accept=".csv,text/csv"
-                />
+                <input id="csv-file" type="file" accept=".csv,text/csv" />
               </label>
 
               <div class="task4-csv-actions">
@@ -1124,11 +1127,7 @@ block content %}
       >
         Close
       </button>
-      <button
-        type="button"
-        class="btn btn-primary"
-        id="preview-download-btn"
-      >
+      <button type="button" class="btn btn-primary" id="preview-download-btn">
         Download File
       </button>
     </div>
@@ -1363,7 +1362,10 @@ block content %}
   </div>
 </div>
 {% endblock %} {% block extra_css %}
-<link rel="stylesheet" href="{{ url_for('static', filename='css/task4.css') }}" />
+<link
+  rel="stylesheet"
+  href="{{ url_for('static', filename='css/task4.css') }}"
+/>
 {% endblock %} {% block extra_js %}
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
 <script src="{{ url_for('static', filename='js/projects.js') }}"></script>
