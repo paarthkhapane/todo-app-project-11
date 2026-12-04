@@ -11,8 +11,10 @@ document.addEventListener("DOMContentLoaded", function () {
   const panels = document.querySelectorAll("[data-panel]");
 
   const TAB_TITLES = {
+    projects: "Project Management",
     kanban: "Kanban Board",
     attachments: "Task Attachments",
+    csv: "CSV Import / Export",
   };
 
   function showTab(tabName, options = {}) {
@@ -57,6 +59,12 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     if (
+      targetTab === "projects" &&
+      window.FlowProjects &&
+      typeof window.FlowProjects.renderProjects === "function"
+    ) {
+      window.FlowProjects.renderProjects();
+    } else if (
       targetTab === "kanban" &&
       window.FlowKanban &&
       typeof window.FlowKanban.renderKanban === "function"

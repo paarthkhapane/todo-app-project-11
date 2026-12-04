@@ -34,36 +34,59 @@ class Task4Phase1FrontendRoutesTest(unittest.TestCase):
             "/static/css/task4.css",
             "/static/js/auth.js",
             "/static/js/dashboard.js",
+            "/static/js/projects.js",
             "/static/js/kanban.js",
             "/static/js/attachments.js",
+            "/static/js/csv.js",
             "/static/js/task4.js",
         ]
         for route in routes:
             with self.client.get(route) as resp:
                 self.assertEqual(resp.status_code, 200, f"Expected 200 for {route}, got {resp.status_code}")
 
-    def test_dashboard_contains_phase1_elements_and_excludes_out_of_scope_features(self):
+    def test_dashboard_contains_task4_elements_and_excludes_mock_or_ai_markers(self):
         with self.client.get("/") as resp:
             html = resp.get_data(as_text=True)
 
         expected_markers = [
+            'id="nav-projects"',
             'id="nav-kanban"',
             'id="nav-attachments"',
+            'id="nav-csv"',
             'id="in-progress-tasks"',
             'id="task-completion-progress"',
             'id="task-completion-rate"',
             'id="filter-in-progress"',
             'id="task-status"',
+            'id="task-project"',
+            'id="task-feedback"',
+            'id="task4-projects"',
+            'id="project-grid"',
+            'id="project-details"',
+            'id="project-modal"',
+            'id="delete-project-modal"',
             'id="kanban-board"',
+            'id="kanban-project-filter"',
             'id="attachment-task"',
             'id="attachment-dropzone"',
             'id="attachment-files"',
             'id="attachment-quota"',
+            'id="project-attachment-select"',
+            'id="project-attachment-dropzone"',
+            'id="project-attachment-files"',
+            'id="project-attachment-quota"',
+            'id="project-attachment-staged-panel"',
             'id="attachment-preview-modal"',
             'id="delete-attachment-modal"',
+            'id="task4-csv"',
+            'id="csv-file"',
+            'id="confirm-csv-import-btn"',
+            'id="export-csv-btn"',
             "/static/css/task4.css",
+            "/static/js/projects.js",
             "/static/js/kanban.js",
             "/static/js/attachments.js",
+            "/static/js/csv.js",
             "/static/js/task4.js",
         ]
         for marker in expected_markers:
@@ -71,14 +94,20 @@ class Task4Phase1FrontendRoutesTest(unittest.TestCase):
 
         forbidden_markers = [
             "Frontend preview",
-            "task4-projects",
-            "task4-csv",
-            "project-attachment",
             "ai-suggest",
             "flowtask_task4_",
         ]
         for marker in forbidden_markers:
             self.assertNotIn(marker, html, f"Unexpected out-of-scope marker: {marker}")
+
+    def test_task4_css_staged_item_wrapping_rules(self):
+        with self.client.get("/static/css/task4.css") as resp:
+            css = resp.get_data(as_text=True)
+
+        self.assertEqual(resp.status_code, 200)
+        self.assertIn(".task4-staged-item > span", css)
+        self.assertIn("min-width: 0;", css)
+        self.assertIn("overflow-wrap: anywhere;", css)
 
     def test_task_attachment_routes_registered_and_require_auth(self):
         endpoints = [
