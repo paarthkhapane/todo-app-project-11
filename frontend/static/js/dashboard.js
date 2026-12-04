@@ -79,6 +79,11 @@ document.addEventListener("DOMContentLoaded", function () {
   const totalTasksEl = document.getElementById("total-tasks");
   const pendingTasksEl = document.getElementById("pending-tasks");
   const completedTasksEl = document.getElementById("completed-tasks");
+  const inProgressTasksEl = document.getElementById("in-progress-tasks");
+  const taskCompletionProgress = document.getElementById(
+    "task-completion-progress",
+  );
+  const taskCompletionRate = document.getElementById("task-completion-rate");
 
   // DOM Elements - Task Container
   const taskContainer = document.getElementById("task-container");
@@ -203,12 +208,21 @@ document.addEventListener("DOMContentLoaded", function () {
    * Renders a single task card following the FlowTask design tokens
    */
   function renderTaskCard(task) {
-    const isCompleted =
-      String(task.status || "pending").toLowerCase() === "completed";
+    const status = String(task.status || "pending").toLowerCase();
+    const isCompleted = status === "completed";
+    const isInProgress = status === "in_progress";
     const priority = String(task.priority || "medium").toLowerCase();
     const priorityClass = `priority-${priority}`;
-    const statusClass = isCompleted ? "badge-success" : "badge-warning";
-    const statusLabel = isCompleted ? "Completed" : "Pending";
+    const statusClass = isCompleted
+      ? "badge-success"
+      : isInProgress
+        ? "badge-info"
+        : "badge-warning";
+    const statusLabel = isCompleted
+      ? "Completed"
+      : isInProgress
+        ? "In Progress"
+        : "Pending";
     const formattedDate = formatDisplayDate(task.due_date);
 
     return `
@@ -249,10 +263,25 @@ document.addEventListener("DOMContentLoaded", function () {
     const completed = tasks.filter(function (t) {
       return String(t.status || "").toLowerCase() === "completed";
     }).length;
+    const inProgress = tasks.filter(function (t) {
+      return String(t.status || "").toLowerCase() === "in_progress";
+    }).length;
+    const completionRate = total ? Math.round((completed / total) * 100) : 0;
 
     if (totalTasksEl) totalTasksEl.textContent = String(total);
     if (pendingTasksEl) pendingTasksEl.textContent = String(pending);
     if (completedTasksEl) completedTasksEl.textContent = String(completed);
+    if (inProgressTasksEl) inProgressTasksEl.textContent = String(inProgress);
+    if (taskCompletionProgress) {
+      taskCompletionProgress.style.width = `${completionRate}%`;
+      taskCompletionProgress.parentElement?.setAttribute(
+        "aria-valuenow",
+        String(completionRate),
+      );
+    }
+    if (taskCompletionRate) {
+      taskCompletionRate.textContent = `${completionRate}%`;
+    }
   }
 
   /**
