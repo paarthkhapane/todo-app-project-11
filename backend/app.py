@@ -90,6 +90,24 @@ except ImportError:
         admin_required
     )
 
+# Task 4: Projects, project attachments, CSV import/export (see projects_api.py)
+try:
+    from projects_api import (
+        projects_bp,
+        resolve_project_id,
+        prepare_uploads,
+        EXTENSION_MIME_TYPES,
+    )
+except ImportError:
+    from backend.projects_api import (
+        projects_bp,
+        resolve_project_id,
+        prepare_uploads,
+        EXTENSION_MIME_TYPES,
+    )
+
+app.register_blueprint(projects_bp)
+
 
 # ==========================================
 # 1. Frontend Page Routes
@@ -311,10 +329,18 @@ def create_task(current_user):
         if cat_obj and cat_obj.user_id == current_user.id:
             category_id = cat_obj.id
 
+    # Resolve optional project scoped to authenticated user
+    project_id = None
+    if "project_id" in data:
+        project_id, project_error = resolve_project_id(current_user, data.get("project_id"))
+        if project_error:
+            return project_error
+
     # 4. Instantiate Task object bound to authenticated user
     task = Task(
         user_id=current_user.id,
         category_id=category_id,
+        project_id=project_id,
         title=title.strip(),
         description=description,
         status=status,
@@ -470,6 +496,13 @@ def update_task(current_user, task_id):
             if cat_obj and cat_obj.user_id == current_user.id:
                 task.category_id = cat_obj.id
 
+    # 9b. Update 'project_id' if provided (null/empty unassigns the task)
+    if "project_id" in data:
+        project_id, project_error = resolve_project_id(current_user, data.get("project_id"))
+        if project_error:
+            return project_error
+        task.project_id = project_id
+
     # user_id is deliberately immutable
 
     # 10. Commit changes to the database
@@ -535,12 +568,8 @@ def delete_task(current_user, task_id):
 # 4B. Protected Task Attachment Endpoints
 # ==========================================
 
-ALLOWED_ATTACHMENT_EXTENSIONS = {
-    ".jpg", ".jpeg", ".png", ".gif", ".webp",
-    ".pdf",
-    ".csv", ".xls", ".xlsx",
-    ".mp4", ".webm", ".mov",
-}
+# Same allowlist as project attachments (defined once in projects_api.py)
+ALLOWED_ATTACHMENT_EXTENSIONS = set(EXTENSION_MIME_TYPES)
 MAX_TASK_ATTACHMENTS_BYTES = 10 * 1024 * 1024  # 10 MB
 
 
@@ -605,52 +634,30 @@ def upload_task_attachments(current_user, task_id):
     if not uploaded_files:
         return jsonify({"error": "No files provided for upload"}), 400
 
-    # Validate extensions, filenames, and measure sizes before saving anything
-    prepared_files = []
-    new_total_bytes = 0
+    # Validate names, extensions and file contents; measure sizes before saving anything
+    prepared_files, new_total_bytes, upload_error = prepare_uploads(uploaded_files)
+    if upload_error:
+        return upload_error
 
-    for file_obj in uploaded_files:
-        original_name = secure_filename(file_obj.filename)
-        if not original_name:
-            return jsonify({"error": "Invalid filename provided"}), 400
-
-        ext = Path(original_name).suffix.lower()
-        if ext not in ALLOWED_ATTACHMENT_EXTENSIONS:
-            allowed_list = ", ".join(sorted(ALLOWED_ATTACHMENT_EXTENSIONS))
-            return jsonify({
-                "error": f"Unsupported file type '{ext or 'unknown'}'. Allowed extensions: {allowed_list}"
-            }), 400
-
-        file_obj.stream.seek(0, os.SEEK_END)
-        file_size = file_obj.stream.tell()
-        file_obj.stream.seek(0)
-
-        new_total_bytes += file_size
-        detected_type = (
-            file_obj.mimetype
-            or mimetypes.guess_type(original_name)[0]
-            or "application/octet-stream"
-        )[:100]
-
-        prepared_files.append({
-            "file_obj": file_obj,
-            "original_filename": original_name[:255],
-            "stored_filename": f"{uuid.uuid4().hex}{ext}",
-            "file_type": detected_type,
-            "file_size": file_size,
-        })
-
-    # Enforce 10 MB combined attachment limit per task
+    # Enforce 10 MB combined attachment limit per task. The task row and its
+    # attachment sizes are read with locking reads so simultaneous uploads
+    # cannot both pass the check.
     try:
-        existing_total_bytes = (
-            db.session.query(db.func.coalesce(db.func.sum(TaskAttachment.file_size), 0))
+        db.session.query(Task.id).filter(Task.id == task.id).with_for_update().first()
+        size_rows = (
+            db.session.query(TaskAttachment.file_size)
             .filter(TaskAttachment.task_id == task.id)
-            .scalar()
+            .with_for_update()
+            .all()
         )
+        existing_total_bytes = sum(int(row[0] or 0) for row in size_rows)
     except Exception:
+        app.logger.exception("Failed to check task attachment size")
+        db.session.rollback()
         return jsonify({"error": "Database error while checking attachment size limit"}), 500
 
     if existing_total_bytes + new_total_bytes > MAX_TASK_ATTACHMENTS_BYTES:
+        db.session.rollback()
         return jsonify({
             "error": "Total attachment size for this task cannot exceed 10 MB"
         }), 400
