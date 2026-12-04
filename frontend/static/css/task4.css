@@ -306,3 +306,465 @@
     box-shadow: 0 3px 12px rgba(32, 35, 43, 0.035);
   }
 }
+
+/* ========================================================
+   Phase 1 Enhancements: Kanban DnD/Controls, Quota & Preview
+   ======================================================== */
+
+.task4-feedback {
+  padding: 10px 14px;
+  border-radius: var(--radius-md);
+  border: 1px solid transparent;
+  font-size: var(--font-size-sm);
+  font-weight: 500;
+}
+
+.task4-feedback:empty {
+  display: none;
+}
+
+.task4-feedback.feedback-info {
+  background: var(--color-info-soft);
+  color: var(--color-info);
+  border-color: #d7d2fa;
+}
+
+.task4-feedback.feedback-success {
+  background: var(--color-success-soft);
+  color: var(--color-success);
+  border-color: #b7ebd2;
+}
+
+.task4-feedback.feedback-error {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  border-color: #f8c8c8;
+}
+
+/* Kanban Column Drag Highlight & Accessible Card Controls */
+.task4-column {
+  transition:
+    border-color var(--transition-fast),
+    background var(--transition-fast),
+    box-shadow var(--transition-fast);
+}
+
+.task4-column.is-drag-over {
+  border-color: var(--color-primary);
+  background: var(--color-primary-soft);
+  box-shadow: 0 0 0 2px rgba(101, 88, 211, 0.2);
+}
+
+.task4-kanban-card.is-dragging {
+  opacity: 0.55;
+}
+
+.task4-kanban-card-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.task4-kanban-card-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+}
+
+.kanban-status-select {
+  min-height: 34px !important;
+  padding: 4px 8px !important;
+  font-size: var(--font-size-xs) !important;
+  flex: 1;
+}
+
+/* Task Attachment Quota Bar & Actions */
+.task4-quota {
+  margin: 12px 0;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #fafbfc;
+}
+
+.task4-quota-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: var(--font-size-xs);
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.task4-quota-bar-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: inherit;
+  background: var(--color-primary);
+  transition:
+    width var(--transition-standard),
+    background var(--transition-fast);
+}
+
+.task4-quota-bar-fill.is-near-limit {
+  background: var(--color-warning);
+}
+
+.task4-quota-bar-fill.is-at-limit {
+  background: var(--color-danger);
+}
+
+.task4-dropzone.is-disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.task4-attachment-info {
+  min-width: 0;
+  display: grid;
+  gap: 3px;
+}
+
+.task4-attachment-info strong {
+  overflow-wrap: anywhere;
+}
+
+.task4-attachment-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+/* Attachment Preview Modal */
+.modal-preview {
+  max-width: 760px;
+}
+
+.attachment-preview-body {
+  min-height: 220px;
+  max-height: 62vh;
+  overflow: auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #f8fafc;
+  padding: var(--space-4);
+}
+
+.attachment-preview-body img {
+  max-width: 100%;
+  max-height: 56vh;
+  border-radius: var(--radius-sm);
+  object-fit: contain;
+}
+
+.attachment-preview-body video {
+  width: 100%;
+  max-height: 56vh;
+  border-radius: var(--radius-sm);
+  background: #000;
+}
+
+.attachment-preview-body iframe {
+  width: 100%;
+  height: 54vh;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+
+.attachment-preview-text {
+  width: 100%;
+  max-height: 54vh;
+  overflow: auto;
+  margin: 0;
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border-radius: var(--radius-sm);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: var(--font-size-xs);
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+  text-align: left;
+}
+
+/* ========================================================
+   Task 4 Full Suite: Projects, Staged Uploads, CSV & Kanban Filter
+   ======================================================== */
+
+.task4-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-5);
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: var(--color-surface);
+  flex-wrap: wrap;
+}
+
+.task4-toolbar-filters {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex-wrap: wrap;
+}
+
+.task4-toolbar-filters .select {
+  width: auto;
+  min-width: 150px;
+}
+
+.task4-project-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.task4-project-dates {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: var(--space-2) 0;
+}
+
+.task4-project-task-counts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  margin: var(--space-3) 0;
+}
+
+.task4-project-card-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+.task4-detail-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.task4-detail-assign-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+  flex-wrap: wrap;
+}
+
+.task4-detail-assign-row .field {
+  flex: 1;
+  min-width: 220px;
+}
+
+/* Staged Files Queue & Upload Progress */
+.task4-staged-panel {
+  margin-top: var(--space-3);
+  padding: 14px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: #fafbfc;
+}
+
+.task4-staged-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-3);
+  flex-wrap: wrap;
+}
+
+.task4-staged-list {
+  display: grid;
+  gap: 8px;
+  margin-bottom: var(--space-3);
+}
+
+.task4-staged-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  font-size: var(--font-size-xs);
+  min-width: 0;
+}
+
+.task4-staged-item > span {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.task4-staged-item > button {
+  flex-shrink: 0;
+}
+
+.task4-upload-progress {
+  margin: var(--space-3) 0;
+}
+
+/* CSV Preview, Counters & Error Table */
+.task4-csv-counters {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: var(--space-3);
+  margin: var(--space-4) 0;
+}
+
+.task4-csv-counter {
+  padding: 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.task4-csv-counter strong {
+  font-size: var(--font-size-xl);
+  color: var(--color-text);
+  font-variant-numeric: tabular-nums;
+}
+
+.task4-csv-counter span {
+  font-size: var(--font-size-xs);
+  color: var(--color-text-muted);
+  font-weight: 600;
+}
+
+.task4-csv-columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: var(--space-3) 0;
+}
+
+.task4-csv-preview-wrap {
+  margin-top: var(--space-4);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+  overflow-x: auto;
+  max-height: 360px;
+}
+
+.task4-csv-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--font-size-xs);
+  text-align: left;
+}
+
+.task4-csv-table th,
+.task4-csv-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border);
+  vertical-align: top;
+}
+
+.task4-csv-table th {
+  background: #f8fafc;
+  color: var(--color-text-muted);
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  position: sticky;
+  top: 0;
+}
+
+.task4-csv-table tr.is-invalid-row {
+  background: #fff8f8;
+}
+
+.task4-csv-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+
+.task4-badge-project {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: #f3f4f6;
+  color: var(--color-text);
+  border: 1px solid var(--color-border);
+  font-size: var(--font-size-xs);
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: var(--radius-full);
+  max-width: 160px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .task4-csv-counters {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 600px) {
+  .task4-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .task4-toolbar-filters {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .task4-toolbar-filters .select {
+    width: 100%;
+  }
+
+  .task4-staged-item {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .task4-staged-item > button {
+    align-self: flex-end;
+  }
+}
+
+

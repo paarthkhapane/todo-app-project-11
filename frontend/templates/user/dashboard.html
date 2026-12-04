@@ -10,33 +10,6 @@ block content %}
         <p class="muted small">Task Management</p>
       </div>
     </div>
-
-    <!-- <nav class="sidebar-nav" aria-label="Navigation Links">
-            <a href="#" class="nav-item is-active active" aria-current="page">
-                <span class="nav-icon" aria-hidden="true">▦</span>
-                <span class="nav-label">Dashboard</span>
-            </a>
-
-            <a href="#" class="nav-item" id="nav-my-tasks">
-                <span class="nav-icon" aria-hidden="true">✓</span>
-                <span class="nav-label">My Tasks</span>
-            </a>
-
-            <a href="#" class="nav-item" id="nav-completed">
-                <span class="nav-icon" aria-hidden="true">◷</span>
-                <span class="nav-label">Completed</span>
-            </a>
-
-            <a href="/admin" class="nav-item nav-item-admin" id="nav-admin-link" hidden>
-                <span class="nav-icon" aria-hidden="true">🛡️</span>
-                <span class="nav-label">Admin Console</span>
-            </a>
-
-            <a href="#" class="nav-item nav-item-settings desktop-only">
-                <span class="nav-icon" aria-hidden="true">⚙</span>
-                <span class="nav-label">Settings</span>
-            </a>
-        </nav> -->
     <nav class="sidebar-nav" aria-label="Navigation Links">
       <a
         href="#"
@@ -62,6 +35,46 @@ block content %}
       <a href="#task4-attachments" class="nav-item task4-nav" data-task4-tab="attachments"><span class="nav-icon" aria-hidden="true">⌁</span><span class="nav-label">Attachments</span></a>
       <a href="#task4-csv" class="nav-item task4-nav" data-task4-tab="csv"><span class="nav-icon" aria-hidden="true">⇅</span><span class="nav-label">CSV Import / Export</span></a>
       <a href="#task4-kanban" class="nav-item task4-nav" data-task4-tab="kanban"><span class="nav-icon" aria-hidden="true">▤</span><span class="nav-label">Kanban Board</span></a>
+
+      <a
+        href="#task4-projects"
+        class="nav-item task4-nav"
+        id="nav-projects"
+        data-task4-tab="projects"
+      >
+        <span class="nav-icon" aria-hidden="true">▣</span>
+        <span class="nav-label">Projects</span>
+      </a>
+
+      <a
+        href="#task4-kanban"
+        class="nav-item task4-nav"
+        id="nav-kanban"
+        data-task4-tab="kanban"
+      >
+        <span class="nav-icon" aria-hidden="true">▤</span>
+        <span class="nav-label">Kanban Board</span>
+      </a>
+
+      <a
+        href="#task4-attachments"
+        class="nav-item task4-nav"
+        id="nav-attachments"
+        data-task4-tab="attachments"
+      >
+        <span class="nav-icon" aria-hidden="true">⌁</span>
+        <span class="nav-label">Attachments</span>
+      </a>
+
+      <a
+        href="#task4-csv"
+        class="nav-item task4-nav"
+        id="nav-csv"
+        data-task4-tab="csv"
+      >
+        <span class="nav-icon" aria-hidden="true">⇅</span>
+        <span class="nav-label">CSV Import / Export</span>
+      </a>
 
       <a
         href="/admin"
@@ -231,6 +244,16 @@ block content %}
 
         <button
           class="filter-tab"
+          id="filter-in-progress"
+          data-filter="in_progress"
+          role="tab"
+          aria-selected="false"
+        >
+          In Progress
+        </button>
+
+        <button
+          class="filter-tab"
           id="filter-completed"
           data-filter="completed"
           role="tab"
@@ -264,6 +287,13 @@ block content %}
         </div>
       </div>
       <!-- Task List Container (dynamically updated by dashboard.js) -->
+      <p
+        class="task4-feedback"
+        id="task-feedback"
+        role="status"
+        aria-live="polite"
+        hidden
+      ></p>
       <div id="task-container" aria-live="polite">
         <div class="empty-state" id="task-empty-state">
           <div class="empty-state-content">
@@ -290,55 +320,578 @@ block content %}
       </div>
 
       <!-- Task 4 Feature Workspace -->
-      <section class="task4-workspace" aria-label="Task 4 workspace">
+      <section
+        class="task4-workspace"
+        id="task4-workspace"
+        aria-label="Task 4 workspace"
+      >
         <div class="task4-heading">
-          <div><p class="eyebrow">TASK 4 · WORKSPACE TOOLS</p><h2 id="task4-title">Project Management</h2><p class="muted">Organize projects, files, task data and workflow in one place.</p></div>
-          <span class="task4-preview-tag">Frontend preview</span>
-        </div>
-        <div class="task4-tabs" role="tablist" aria-label="Task 4 features">
-          <button class="task4-tab active" data-task4-tab="projects" role="tab" aria-selected="true">Projects</button>
-          <button class="task4-tab" data-task4-tab="attachments" role="tab" aria-selected="false">Attachments</button>
-          <button class="task4-tab" data-task4-tab="csv" role="tab" aria-selected="false">CSV Import / Export</button>
-          <button class="task4-tab" data-task4-tab="kanban" role="tab" aria-selected="false">Kanban Board</button>
+          <div>
+            <p class="eyebrow">TASK 4 · WORKSPACE TOOLS</p>
+            <h2 id="task4-title">Kanban Board</h2>
+            <p class="muted">
+              Organize projects, track workflow on Kanban, manage task and
+              project attachments, and import or export CSV data.
+            </p>
+          </div>
         </div>
 
-        <section class="task4-panel active" id="task4-projects" data-panel="projects">
-          <div class="task4-panel-head"><div><h3>Your projects</h3><p class="muted small">Group related tasks into focused projects.</p></div><button class="btn btn-primary" id="create-project-btn" type="button">+ Create Project</button></div>
-          <form class="task4-create-form" id="project-form" hidden>
-            <div class="field"><label for="project-name">Project name *</label><input class="input" id="project-name" maxlength="100" required placeholder="e.g. Website redesign"></div>
-            <div class="field"><label for="project-description">Description</label><input class="input" id="project-description" maxlength="250" placeholder="What is this project about?"></div>
-            <div class="field"><label for="project-date">Target date</label><input class="input" id="project-date" type="date"></div>
-            <div class="task4-actions"><button class="btn btn-secondary" type="button" id="cancel-project">Cancel</button><button class="btn btn-primary" type="submit">Save Project</button></div>
-          </form>
-          <div class="task4-project-grid" id="project-grid"><div class="task4-empty">No projects yet. Create your first project to get organized.</div></div>
-          <section class="task4-project-details" id="project-details" hidden aria-live="polite"></section>
+        <div class="task4-tabs" role="tablist" aria-label="Task 4 features">
+          <button
+            class="task4-tab"
+            type="button"
+            data-task4-tab="projects"
+            role="tab"
+            aria-selected="false"
+            aria-controls="task4-projects"
+          >
+            Projects
+          </button>
+          <button
+            class="task4-tab active"
+            type="button"
+            data-task4-tab="kanban"
+            role="tab"
+            aria-selected="true"
+            aria-controls="task4-kanban"
+          >
+            Kanban Board
+          </button>
+          <button
+            class="task4-tab"
+            type="button"
+            data-task4-tab="attachments"
+            role="tab"
+            aria-selected="false"
+            aria-controls="task4-attachments"
+          >
+            Attachments
+          </button>
+          <button
+            class="task4-tab"
+            type="button"
+            data-task4-tab="csv"
+            role="tab"
+            aria-selected="false"
+            aria-controls="task4-csv"
+          >
+            CSV Import / Export
+          </button>
+        </div>
+
+        <!-- Projects Panel -->
+        <section
+          class="task4-panel"
+          id="task4-projects"
+          data-panel="projects"
+          role="tabpanel"
+          hidden
+        >
+          <div class="task4-panel-head">
+            <div>
+              <h3>Projects</h3>
+              <p class="muted small">
+                Create and track projects, organize tasks, and manage project
+                files.
+              </p>
+            </div>
+            <button class="btn btn-primary" id="create-project-btn" type="button">
+              <span>+</span> Create Project
+            </button>
+          </div>
+
+          <p
+            class="task4-feedback"
+            id="projects-feedback"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></p>
+
+          <div class="task4-toolbar" id="projects-toolbar">
+            <div class="task-search">
+              <input
+                type="search"
+                id="project-search-input"
+                class="input"
+                placeholder="Search projects by name or description..."
+                aria-label="Search projects"
+              />
+            </div>
+            <div class="task4-toolbar-filters">
+              <select
+                id="project-status-filter"
+                class="select"
+                aria-label="Filter projects by status"
+              >
+                <option value="all">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="in_progress">In Progress</option>
+                <option value="completed">Completed</option>
+              </select>
+              <select
+                id="project-sort-select"
+                class="select"
+                aria-label="Sort projects"
+              >
+                <option value="default">Newest First</option>
+                <option value="name-asc">Name (A-Z)</option>
+                <option value="due-date">Due Date (Earliest First)</option>
+                <option value="progress-desc">Progress (High to Low)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="task4-project-grid" id="project-grid" aria-live="polite">
+            <div class="task4-empty">
+              No projects yet. Create your first project to organize related
+              tasks.
+            </div>
+          </div>
+
+          <section
+            class="task4-project-details"
+            id="project-details"
+            hidden
+            aria-live="polite"
+          ></section>
         </section>
 
-        <section class="task4-panel" id="task4-attachments" data-panel="attachments" hidden>
-          <div class="task4-panel-head"><div><h3>Task attachments</h3><p class="muted small">Add files to a task. Maximum combined size: 10 MB per task; 50 MB per project.</p></div></div>
-          <div class="task4-two-col"><div class="field"><label for="attachment-task">Choose task</label><select class="input" id="attachment-task"><option value="">Select a task</option></select></div><div class="field"><label for="attachment-project">Project (optional)</label><select class="input" id="attachment-project"><option value="">No project</option></select></div></div>
-          <label class="task4-dropzone" for="attachment-files"><span class="task4-drop-icon">↑</span><strong>Choose files or drag them here</strong><span class="muted small">Images, PDF, spreadsheets and videos · 10 MB combined per task</span><input id="attachment-files" type="file" multiple accept="image/*,.pdf,.csv,.xls,.xlsx,video/*"></label>
-          <p class="task4-feedback" id="attachment-feedback" role="status"></p><div id="attachment-list" class="task4-attachment-list"><div class="task4-empty">Select a task to view its attachments.</div></div>
-          <div class="task4-project-attachment-manager">
-            <div class="task4-panel-head"><div><h3>Project attachments</h3><p class="muted small">Manage files separately for a selected project · 50 MB combined per project</p></div></div>
-            <div class="field"><label for="project-attachment-select">Choose project</label><select class="input" id="project-attachment-select"><option value="">Select a project</option></select></div>
-            <label class="task4-dropzone task4-project-dropzone" for="project-attachment-files"><span class="task4-drop-icon">↑</span><strong>Choose project files or drag them here</strong><span class="muted small">Images, PDFs, spreadsheets and videos · 50 MB combined</span><input id="project-attachment-files" type="file" multiple accept="image/*,.pdf,.csv,.xls,.xlsx,video/*"></label>
-            <p class="task4-feedback" id="project-attachment-feedback" role="status" aria-live="polite"></p>
-            <div id="project-attachment-list" class="task4-attachment-list"><div class="task4-empty">Select a project to view its files.</div></div>
+        <!-- Kanban Board Panel -->
+        <section
+          class="task4-panel active"
+          id="task4-kanban"
+          data-panel="kanban"
+          role="tabpanel"
+        >
+          <div class="task4-panel-head">
+            <div>
+              <h3>Task board</h3>
+              <p class="muted small">
+                Drag a card between columns or use the status selector to update
+                its status.
+              </p>
+            </div>
+            <div class="task4-toolbar-filters">
+              <select
+                id="kanban-project-filter"
+                class="select"
+                aria-label="Filter Kanban board by project"
+              >
+                <option value="all">All Tasks</option>
+                <option value="__individual__">
+                  Individual Tasks (No Project)
+                </option>
+              </select>
+              <button class="btn btn-secondary" id="refresh-kanban" type="button">
+                Refresh board
+              </button>
+            </div>
+          </div>
+          <p
+            class="task4-feedback"
+            id="kanban-feedback"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></p>
+          <div class="task4-kanban" id="kanban-board">
+            <div class="task4-empty">Your tasks will appear here when loaded.</div>
           </div>
         </section>
 
-        <section class="task4-panel" id="task4-csv" data-panel="csv" hidden>
-          <div class="task4-panel-head"><div><h3>CSV data tools</h3><p class="muted small">Import tasks from a CSV file or export your current tasks.</p></div></div>
-          <div class="task4-csv-grid"><article class="task4-tool-card"><div class="task4-tool-icon">⇧</div><h4>Import tasks</h4><p class="muted small">Upload a CSV with columns: title, description, priority, status, due_date.</p><label class="btn btn-secondary" for="csv-file">Choose CSV file</label><input id="csv-file" type="file" accept=".csv,text/csv" hidden><p id="csv-file-name" class="small muted">No file selected</p><button class="btn btn-primary" id="import-csv-btn" type="button" disabled>Validate & Import</button></article><article class="task4-tool-card"><div class="task4-tool-icon">⇩</div><h4>Export tasks</h4><p class="muted small">Download your current task list as a CSV spreadsheet.</p><button class="btn btn-primary" id="export-csv-btn" type="button">Download CSV</button></article></div>
-          <div id="csv-summary" class="task4-feedback" role="status" aria-live="polite"></div>
+        <!-- Task & Project Attachments Panel -->
+        <section
+          class="task4-panel"
+          id="task4-attachments"
+          data-panel="attachments"
+          role="tabpanel"
+          hidden
+        >
+          <div class="task4-panel-head">
+            <div>
+              <h3>Task attachments</h3>
+              <p class="muted small">
+                Upload images, PDFs, spreadsheets, or videos. Maximum combined
+                size: 10 MB per task.
+              </p>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="attachment-task">Choose task</label>
+            <select class="input" id="attachment-task">
+              <option value="">Select a task</option>
+            </select>
+          </div>
+
+          <div class="task4-quota" id="attachment-quota" hidden>
+            <div class="task4-quota-header">
+              <span>Task attachment storage</span>
+              <span id="attachment-quota-text">0.00 MB / 10.00 MB used</span>
+            </div>
+            <div
+              class="progress"
+              role="progressbar"
+              aria-label="Task attachment storage used"
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow="0"
+              id="attachment-quota-progressbar"
+            >
+              <span
+                class="task4-quota-bar-fill"
+                id="attachment-quota-bar"
+              ></span>
+            </div>
+          </div>
+
+          <label
+            class="task4-dropzone is-disabled"
+            id="attachment-dropzone"
+            for="attachment-files"
+          >
+            <span class="task4-drop-icon" aria-hidden="true">↑</span>
+            <strong>Choose files or drag them here</strong>
+            <span class="muted small"
+              >Images, PDF, spreadsheets (.csv, .xls, .xlsx) and videos (.mp4,
+              .webm, .mov) · 10 MB combined per task</span
+            >
+            <input
+              id="attachment-files"
+              type="file"
+              multiple
+              disabled
+              accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.csv,.xls,.xlsx,.mp4,.webm,.mov,image/*,video/*,.pdf,.csv,.xls,.xlsx"
+            />
+          </label>
+
+          <p
+            class="task4-feedback"
+            id="attachment-feedback"
+            role="status"
+            aria-live="polite"
+            hidden
+          ></p>
+          <div id="attachment-list" class="task4-attachment-list">
+            <div class="task4-empty">Select a task to view its attachments.</div>
+          </div>
+
+          <!-- Separate Project Attachments Manager (50 MB combined limit) -->
+          <div class="task4-project-attachment-manager">
+            <div class="task4-panel-head">
+              <div>
+                <h3>Project attachments</h3>
+                <p class="muted small">
+                  Manage files separately per project. Maximum combined size:
+                  50 MB per project.
+                </p>
+              </div>
+            </div>
+
+            <div class="field">
+              <label for="project-attachment-select">Choose project</label>
+              <select class="input" id="project-attachment-select">
+                <option value="">Select a project</option>
+              </select>
+            </div>
+
+            <div class="task4-quota" id="project-attachment-quota" hidden>
+              <div class="task4-quota-header">
+                <span>Project attachment storage</span>
+                <span id="project-attachment-quota-text"
+                  >0.00 MB / 50.00 MB used</span
+                >
+              </div>
+              <div
+                class="progress"
+                role="progressbar"
+                aria-label="Project attachment storage used"
+                aria-valuemin="0"
+                aria-valuemax="100"
+                aria-valuenow="0"
+                id="project-attachment-quota-progressbar"
+              >
+                <span
+                  class="task4-quota-bar-fill"
+                  id="project-attachment-quota-bar"
+                ></span>
+              </div>
+            </div>
+
+            <label
+              class="task4-dropzone task4-project-dropzone is-disabled"
+              id="project-attachment-dropzone"
+              for="project-attachment-files"
+            >
+              <span class="task4-drop-icon" aria-hidden="true">↑</span>
+              <strong>Choose project files or drag them here</strong>
+              <span class="muted small"
+                >Images, PDF, spreadsheets (.csv, .xls, .xlsx) and videos (.mp4,
+                .webm, .mov) · 50 MB combined per project</span
+              >
+              <input
+                id="project-attachment-files"
+                type="file"
+                multiple
+                disabled
+                accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,.csv,.xls,.xlsx,.mp4,.webm,.mov,image/*,video/*,.pdf,.csv,.xls,.xlsx"
+              />
+            </label>
+
+            <div
+              class="task4-staged-panel"
+              id="project-attachment-staged-panel"
+              hidden
+            >
+              <div class="task4-staged-head">
+                <strong id="project-attachment-staged-summary"
+                  >0 file(s) selected</strong
+                >
+                <div class="task4-actions">
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    id="project-attachment-clear-btn"
+                  >
+                    Clear Selection
+                  </button>
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    id="project-attachment-upload-btn"
+                  >
+                    Upload Selected Files
+                  </button>
+                </div>
+              </div>
+              <div
+                class="task4-staged-list"
+                id="project-attachment-staged-list"
+              ></div>
+              <div
+                class="task4-upload-progress"
+                id="project-attachment-upload-progress"
+                hidden
+              >
+                <div class="task4-quota-header">
+                  <span>Upload progress</span>
+                  <span id="project-attachment-upload-percent">0%</span>
+                </div>
+                <div class="progress">
+                  <span
+                    class="task4-quota-bar-fill"
+                    id="project-attachment-upload-bar"
+                  ></span>
+                </div>
+              </div>
+            </div>
+
+            <p
+              class="task4-feedback"
+              id="project-attachment-feedback"
+              role="status"
+              aria-live="polite"
+              hidden
+            ></p>
+            <div id="project-attachment-list" class="task4-attachment-list">
+              <div class="task4-empty">
+                Select a project to view or upload its attachments.
+              </div>
+            </div>
+          </div>
         </section>
 
-        <section class="task4-panel" id="task4-kanban" data-panel="kanban" hidden>
-          <div class="task4-panel-head"><div><h3>Task board</h3><p class="muted small">Drag a card between columns to update its status.</p></div><button class="btn btn-secondary" id="refresh-kanban" type="button">Refresh board</button></div>
-          <div class="task4-kanban" id="kanban-board"><div class="task4-empty">Your tasks will appear here when loaded.</div></div>
+        <!-- CSV Import / Export Panel -->
+        <section
+          class="task4-panel"
+          id="task4-csv"
+          data-panel="csv"
+          role="tabpanel"
+          hidden
+        >
+          <div class="task4-panel-head">
+            <div>
+              <h3>CSV import &amp; export</h3>
+              <p class="muted small">
+                Validate and preview CSV tasks before importing, or export
+                individual and project tasks.
+              </p>
+            </div>
+          </div>
+
+          <div class="task4-csv-grid">
+            <!-- Import Card -->
+            <article class="task4-tool-card">
+              <div class="task4-tool-icon" aria-hidden="true">⇧</div>
+              <h4>Import tasks from CSV</h4>
+              <p class="muted small">
+                Required column: <code>title</code>. Optional:
+                <code>description</code>, <code>status</code>,
+                <code>priority</code>, <code>category</code>,
+                <code>due_date</code>, <code>project_name</code>.
+              </p>
+
+              <div class="field" style="width: 100%">
+                <label for="csv-import-scope">Import target</label>
+                <select class="select" id="csv-import-scope">
+                  <option value="individual">Individual Tasks</option>
+                  <option value="project">Import into Existing Project</option>
+                </select>
+              </div>
+
+              <div
+                class="field"
+                id="csv-import-project-field"
+                style="width: 100%"
+                hidden
+              >
+                <label for="csv-import-project"
+                  >Target project <span>*</span></label
+                >
+                <select class="select" id="csv-import-project">
+                  <option value="">Select a project</option>
+                </select>
+              </div>
+
+              <label
+                class="task4-dropzone"
+                id="csv-dropzone"
+                for="csv-file"
+                style="width: 100%"
+              >
+                <span class="task4-drop-icon" aria-hidden="true">📄</span>
+                <strong>Choose a CSV file or drag it here</strong>
+                <span class="muted small" id="csv-file-name"
+                  >No file selected</span
+                >
+                <input
+                  id="csv-file"
+                  type="file"
+                  accept=".csv,text/csv"
+                />
+              </label>
+
+              <div class="task4-csv-actions">
+                <button
+                  class="btn btn-primary"
+                  id="confirm-csv-import-btn"
+                  type="button"
+                  disabled
+                >
+                  Confirm Import
+                </button>
+                <button
+                  class="btn btn-secondary"
+                  id="clear-csv-btn"
+                  type="button"
+                  hidden
+                >
+                  Reset
+                </button>
+              </div>
+
+              <p
+                class="task4-feedback"
+                id="csv-import-feedback"
+                role="status"
+                aria-live="polite"
+                hidden
+              ></p>
+            </article>
+
+            <!-- Export Card -->
+            <article class="task4-tool-card">
+              <div class="task4-tool-icon" aria-hidden="true">⇩</div>
+              <h4>Export tasks to CSV</h4>
+              <p class="muted small">
+                Download tasks with title, description, status, priority,
+                category, due date, and project information.
+              </p>
+
+              <div class="field" style="width: 100%">
+                <label for="csv-export-scope">Export scope</label>
+                <select class="select" id="csv-export-scope">
+                  <option value="individual">All Individual Tasks</option>
+                  <option value="project">
+                    Tasks Belonging to Selected Project
+                  </option>
+                </select>
+              </div>
+
+              <div
+                class="field"
+                id="csv-export-project-field"
+                style="width: 100%"
+                hidden
+              >
+                <label for="csv-export-project"
+                  >Select project <span>*</span></label
+                >
+                <select class="select" id="csv-export-project">
+                  <option value="">Select a project</option>
+                </select>
+              </div>
+
+              <div class="task4-csv-actions">
+                <button
+                  class="btn btn-primary"
+                  id="export-csv-btn"
+                  type="button"
+                >
+                  Download CSV (Server)
+                </button>
+                <button
+                  class="btn btn-secondary"
+                  id="export-csv-local-btn"
+                  type="button"
+                >
+                  Export Loaded Tasks (CSV)
+                </button>
+              </div>
+
+              <p
+                class="task4-feedback"
+                id="csv-export-feedback"
+                role="status"
+                aria-live="polite"
+                hidden
+              ></p>
+            </article>
+          </div>
+
+          <!-- CSV Preview, Summary Counters & Validation Table -->
+          <div id="csv-preview-section" hidden>
+            <div class="task4-csv-counters" aria-label="CSV import summary">
+              <div class="task4-csv-counter">
+                <strong id="csv-count-total">0</strong>
+                <span>Total rows</span>
+              </div>
+              <div class="task4-csv-counter">
+                <strong id="csv-count-valid">0</strong>
+                <span>Valid rows</span>
+              </div>
+              <div class="task4-csv-counter">
+                <strong id="csv-count-invalid">0</strong>
+                <span>Invalid rows</span>
+              </div>
+              <div class="task4-csv-counter">
+                <strong id="csv-count-imported">0</strong>
+                <span>Imported rows</span>
+              </div>
+              <div class="task4-csv-counter">
+                <strong id="csv-count-failed">0</strong>
+                <span>Failed rows</span>
+              </div>
+            </div>
+
+            <div class="task4-csv-columns" id="csv-detected-columns"></div>
+            <div
+              class="task4-csv-preview-wrap"
+              id="csv-preview-table-wrap"
+            ></div>
+          </div>
         </section>
-        <p class="task4-note">Note: Projects and attachment records are currently browser-side previews. Task status and CSV task creation use the existing authenticated task API.</p>
       </section>
     </section>
   </main>
@@ -397,18 +950,29 @@ block content %}
         ></textarea>
       </div>
 
-      <div class="field">
-        <label for="task-category"
-          >Category <span class="muted small">(Optional)</span></label
-        >
-        <input
-          type="text"
-          id="task-category"
-          name="category"
-          class="input"
-          placeholder="e.g. Work, College, Personal, Project"
-          maxlength="100"
-        />
+      <div class="form-columns">
+        <div class="field">
+          <label for="task-category"
+            >Category <span class="muted small">(Optional)</span></label
+          >
+          <input
+            type="text"
+            id="task-category"
+            name="category"
+            class="input"
+            placeholder="e.g. Work, College, Personal"
+            maxlength="100"
+          />
+        </div>
+
+        <div class="field">
+          <label for="task-project"
+            >Project <span class="muted small">(Optional)</span></label
+          >
+          <select id="task-project" name="project_id" class="select">
+            <option value="">No Project (Individual Task)</option>
+          </select>
+        </div>
       </div>
 
       <div class="form-columns">
@@ -422,17 +986,26 @@ block content %}
         </div>
 
         <div class="field">
-          <label for="task-due-date">Due Date <span>*</span></label>
-          <input
-            type="date"
-            id="task-due-date"
-            name="due_date"
-            class="input"
-            required
-            aria-describedby="task-date-error"
-          />
-          <p class="field-error" id="task-date-error" role="alert"></p>
+          <label for="task-status">Status</label>
+          <select id="task-status" name="status" class="select">
+            <option value="pending" selected>To Do (Pending)</option>
+            <option value="in_progress">In Progress</option>
+            <option value="completed">Completed</option>
+          </select>
         </div>
+      </div>
+
+      <div class="field">
+        <label for="task-due-date">Due Date <span>*</span></label>
+        <input
+          type="date"
+          id="task-due-date"
+          name="due_date"
+          class="input"
+          required
+          aria-describedby="task-date-error"
+        />
+        <p class="field-error" id="task-date-error" role="alert"></p>
       </div>
 
       <div
@@ -504,9 +1077,298 @@ block content %}
     </div>
   </div>
 </div>
+
+<!-- Attachment Preview Modal -->
+<div class="modal-backdrop" id="attachment-preview-modal" hidden>
+  <div
+    class="modal modal-preview"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="attachment-preview-title"
+  >
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow">ATTACHMENT PREVIEW</p>
+        <h2 id="attachment-preview-title">Preview Attachment</h2>
+        <p class="muted small" id="attachment-preview-meta"></p>
+      </div>
+      <button
+        type="button"
+        class="icon-button"
+        id="close-preview-modal"
+        aria-label="Close preview modal"
+      >
+        &times;
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div
+        class="attachment-preview-body"
+        id="attachment-preview-body"
+        aria-live="polite"
+      ></div>
+      <div
+        class="auth-feedback feedback-error"
+        id="attachment-preview-error"
+        role="alert"
+        hidden
+      ></div>
+    </div>
+
+    <div class="modal-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        id="close-preview-footer-btn"
+      >
+        Close
+      </button>
+      <button
+        type="button"
+        class="btn btn-primary"
+        id="preview-download-btn"
+      >
+        Download File
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Delete Attachment Confirmation Modal -->
+<div class="modal-backdrop" id="delete-attachment-modal" hidden>
+  <div
+    class="modal modal-danger"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="delete-attachment-title"
+  >
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow danger-text">DELETE ATTACHMENT</p>
+        <h2 id="delete-attachment-title">Delete this attachment?</h2>
+        <p class="muted small">
+          This action permanently removes the file from the task.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="icon-button"
+        id="close-delete-attachment-modal"
+        aria-label="Close modal"
+      >
+        &times;
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <p id="delete-attachment-target" class="delete-target-text">
+        Are you sure you want to delete this attachment?
+      </p>
+      <div
+        class="auth-feedback feedback-error"
+        id="delete-attachment-feedback"
+        role="alert"
+        hidden
+      ></div>
+    </div>
+
+    <div class="modal-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        id="cancel-delete-attachment-modal"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="btn btn-danger"
+        id="confirm-delete-attachment-btn"
+      >
+        Delete Attachment
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- Create/Edit Project Modal -->
+<div class="modal-backdrop" id="project-modal" hidden>
+  <div
+    class="modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="project-modal-title"
+  >
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow" id="project-modal-eyebrow">PROJECT DETAILS</p>
+        <h2 id="project-modal-title">Create Project</h2>
+        <p class="muted small" id="project-modal-subtitle">
+          Organize related tasks and files under one project.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="icon-button"
+        id="close-project-modal"
+        aria-label="Close project modal"
+      >
+        &times;
+      </button>
+    </div>
+
+    <form id="project-form" novalidate>
+      <div class="field">
+        <label for="project-name">Project Name <span>*</span></label>
+        <input
+          type="text"
+          id="project-name"
+          name="name"
+          class="input"
+          placeholder="Enter project name"
+          required
+          maxlength="150"
+          aria-describedby="project-name-error"
+        />
+        <p class="field-error" id="project-name-error" role="alert"></p>
+      </div>
+
+      <div class="field">
+        <label for="project-description">Description</label>
+        <textarea
+          id="project-description"
+          name="description"
+          class="textarea"
+          placeholder="Describe your project goals and scope..."
+          rows="3"
+        ></textarea>
+      </div>
+
+      <div class="form-columns">
+        <div class="field">
+          <label for="project-start-date">Start Date</label>
+          <input
+            type="date"
+            id="project-start-date"
+            name="start_date"
+            class="input"
+          />
+        </div>
+
+        <div class="field">
+          <label for="project-due-date">Due Date</label>
+          <input
+            type="date"
+            id="project-due-date"
+            name="due_date"
+            class="input"
+            aria-describedby="project-date-error"
+          />
+          <p class="field-error" id="project-date-error" role="alert"></p>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="project-status">Status</label>
+        <select id="project-status" name="status" class="select">
+          <option value="pending" selected>Pending</option>
+          <option value="in_progress">In Progress</option>
+          <option value="completed">Completed</option>
+        </select>
+      </div>
+
+      <div
+        class="auth-feedback feedback-info"
+        id="project-modal-feedback"
+        role="alert"
+        hidden
+      ></div>
+
+      <div class="modal-actions">
+        <button
+          type="button"
+          class="btn btn-secondary"
+          id="cancel-project-modal"
+        >
+          Cancel
+        </button>
+        <button type="submit" class="btn btn-primary" id="save-project-btn">
+          Save Project
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- Delete Project Confirmation Modal -->
+<div class="modal-backdrop" id="delete-project-modal" hidden>
+  <div
+    class="modal modal-danger"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="delete-project-modal-title"
+  >
+    <div class="modal-header">
+      <div>
+        <p class="eyebrow danger-text">DELETE PROJECT</p>
+        <h2 id="delete-project-modal-title">Delete this project?</h2>
+        <p class="muted small">
+          Associated tasks will be preserved as standalone tasks.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="icon-button"
+        id="close-delete-project-modal"
+        aria-label="Close modal"
+      >
+        &times;
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <p id="delete-project-target" class="delete-target-text">
+        Are you sure you want to delete this project?
+      </p>
+      <div class="auth-feedback feedback-warning" role="note">
+        Deleting this project will <strong>not</strong> delete its tasks. Any
+        assigned tasks will remain available in My Tasks as individual
+        standalone tasks.
+      </div>
+      <div
+        class="auth-feedback feedback-error"
+        id="delete-project-feedback"
+        role="alert"
+        hidden
+      ></div>
+    </div>
+
+    <div class="modal-actions">
+      <button
+        type="button"
+        class="btn btn-secondary"
+        id="cancel-delete-project-modal"
+      >
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="btn btn-danger"
+        id="confirm-delete-project-btn"
+      >
+        Delete Project
+      </button>
+    </div>
+  </div>
+</div>
 {% endblock %} {% block extra_css %}
 <link rel="stylesheet" href="{{ url_for('static', filename='css/task4.css') }}" />
 {% endblock %} {% block extra_js %}
 <script src="{{ url_for('static', filename='js/dashboard.js') }}"></script>
+<script src="{{ url_for('static', filename='js/projects.js') }}"></script>
+<script src="{{ url_for('static', filename='js/kanban.js') }}"></script>
+<script src="{{ url_for('static', filename='js/attachments.js') }}"></script>
+<script src="{{ url_for('static', filename='js/csv.js') }}"></script>
 <script src="{{ url_for('static', filename='js/task4.js') }}"></script>
 {% endblock %}
