@@ -298,9 +298,6 @@ document.addEventListener("DOMContentLoaded", function () {
     const completed = tasks.filter(function (t) {
       return String(t.status || "").toLowerCase() === "completed";
     }).length;
-    const inProgress = tasks.filter(function (t) {
-      return String(t.status || "").toLowerCase() === "in_progress";
-    }).length;
     const completionRate = total ? Math.round((completed / total) * 100) : 0;
 
     if (totalTasksEl) totalTasksEl.textContent = String(total);
@@ -898,7 +895,11 @@ document.addEventListener("DOMContentLoaded", function () {
           });
         }
 
-        function checkProjectPersistenceWarning(savedTask, requestedProjectId, hadProjectBefore) {
+        function checkProjectPersistenceWarning(
+          savedTask,
+          requestedProjectId,
+          hadProjectBefore,
+        ) {
           const returnedProjectId =
             savedTask &&
             savedTask.project_id !== undefined &&
@@ -936,9 +937,9 @@ document.addEventListener("DOMContentLoaded", function () {
           });
           const hadProjectBefore = Boolean(
             previousTask &&
-              previousTask.project_id !== null &&
-              previousTask.project_id !== undefined &&
-              previousTask.project_id !== "",
+            previousTask.project_id !== null &&
+            previousTask.project_id !== undefined &&
+            previousTask.project_id !== "",
           );
 
           // Update existing task via PUT
