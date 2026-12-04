@@ -298,6 +298,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const completed = tasks.filter(function (t) {
       return String(t.status || "").toLowerCase() === "completed";
     }).length;
+    const inProgress = tasks.filter(function (t) {
+      return String(t.status || "").toLowerCase() === "in_progress";
+    }).length;
     const completionRate = total ? Math.round((completed / total) * 100) : 0;
 
     if (totalTasksEl) totalTasksEl.textContent = String(total);
