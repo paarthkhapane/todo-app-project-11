@@ -1,0 +1,6 @@
+title,description,status,priority,due_date,project_name
+Prepare Daily Checklist,Organize standalone daily tasks without a project,Completed,Low,2026-12-01,
+Create Project Workspace,Set up initial project details and task grouping,In Progress,High,2026-12-03,Project Alpha
+Upload Project Documents,Attach PDFs and spreadsheets under 50MB limit,To Do,Medium,2026-12-04,Project Alpha
+Verify CSV Bulk Import,Test valid and invalid rows using sample CSV file,To Do,High,2026-12-05,QA Testing
+Review Personal Notes,Update standalone tasks list,In Progress,Low,2026-12-05,
