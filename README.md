@@ -1,8 +1,10 @@
-# Backend Verification Guide
+# FlowTask – Project README and Backend Verification Guide
 
-## Purpose
+## Project Overview
 
-This guide is for testing the Flask backend against the MySQL database used by the database team.
+FlowTask is a task-management application with individual tasks and project-based task management. The integrated Task 4 work adds task and project attachments, CSV import/export, and a Kanban board.
+
+This document explains how to get the integrated code, configure the MySQL database, run the Flask backend, and verify the main backend and Task 4 functionality.
 
 The project uses the `main` branch for integrated development.
 All backend, frontend, and database integration changes are merged into this branch.
@@ -34,11 +36,14 @@ The backend expects:
 | Port          | `3306`      |
 | Database      | `todo_app`  |
 
-The database should already contain these tables:
+The database should contain these tables:
 
 - `users`
 - `categories`
+- `projects`
 - `tasks`
+- `task_attachments`
+- `project_attachments`
 
 The database schema should be created using the database team's SQL files.
 
@@ -724,6 +729,102 @@ Verify the following:
 | Admin dashboard access       | PASS     |
 | Admin authorization enforced | PASS     |
 
+
+---
+
+# Task 4 – Integrated Features
+
+The following Task 4 features are integrated into the `main` branch.
+
+## 1. Project Management
+
+- Create and manage projects.
+- Add multiple tasks to a project.
+- View project tasks and project progress.
+- Keep individual tasks separate from project tasks; users can continue creating and managing tasks that do not belong to a project.
+
+## 2. Task Attachments
+
+- Attach multiple files to a task.
+- Supported file categories include images, PDFs, spreadsheets, and videos.
+- The combined attachment size limit is **10 MB per task**.
+- Upload files using the attachment interface, including drag-and-drop.
+- Preview supported files in the application.
+- View file details such as upload date, file size, and file type.
+- Download or delete an attachment.
+
+## 3. Project Attachments
+
+- Attach files to a project separately from task attachments.
+- The combined attachment size limit is **50 MB per project**.
+- Upload, view, download, and delete project attachments.
+
+## 4. CSV Import and Export
+
+- Import multiple tasks from a CSV file.
+- CSV import supports individual tasks and project tasks.
+- Validate CSV data before importing.
+- Export tasks to a downloadable CSV file.
+- After a successful import, the confirmation action is hidden so the same preview cannot be submitted again accidentally.
+- Selecting a new CSV file allows the user to start a new import.
+
+Use a CSV file that follows the column format expected by the application's import screen. Check the preview and validation messages before confirming an import.
+
+## 5. Kanban Board
+
+- Organize tasks into **To Do**, **In Progress**, and **Completed** columns.
+- Use drag-and-drop to move tasks between columns.
+- Kanban supports both individual tasks and project tasks.
+- Moving a task updates its status.
+
+## 6. Dashboard and Sidebar Navigation
+
+The sidebar provides navigation to the main dashboard views and Task 4 workspace sections.
+
+- **Dashboard** opens the dashboard welcome section.
+- **My Tasks** opens the task list with all tasks.
+- **Completed** filters the task list to completed tasks.
+- Task 4 sidebar entries open their corresponding workspace sections: Projects, Kanban, Attachments, and CSV Import / Export.
+- Normal dashboard navigation hides the Task 4 workspace; selecting a Task 4 section opens that workspace.
+
+The CSV import confirmation and the main sidebar navigation fixes are included in the current integrated frontend changes.
+
+## 7. Test Files
+
+The repository includes frontend test scripts under `tests/`:
+
+- `tests/test_task4_full_frontend_js.cjs`
+- `tests/test_task4_phase1_frontend.py`
+- `tests/test_task4_phase1_js.cjs`
+
+Keep these test scripts in the repository. Temporary sample files used during manual testing (for example, sample CSV, PDF, or text files) are not required as application source files.
+
+---
+
+# Task 4 Verification Checklist
+
+Use this checklist when manually verifying the integrated features.
+
+| Feature | Verification |
+| --- | --- |
+| Projects | Create a project and verify that it appears in the Projects workspace |
+| Project tasks | Add tasks to a project and verify project progress |
+| Individual tasks | Confirm tasks can still exist without a project |
+| Task attachments | Upload, preview, download, and delete attachments |
+| Task attachment limit | Verify the combined per-task limit is 10 MB |
+| Project attachments | Upload, download, and delete project attachments |
+| Project attachment limit | Verify the combined per-project limit is 50 MB |
+| CSV import | Preview and validate a CSV before importing |
+| CSV duplicate prevention | Confirm the import action is no longer available after a successful import |
+| CSV export | Export tasks and verify the downloaded CSV |
+| Kanban | Move tasks between To Do, In Progress, and Completed |
+| Kanban task types | Verify both individual and project tasks are supported |
+| Dashboard navigation | Verify Dashboard opens the welcome section |
+| My Tasks navigation | Verify My Tasks shows all tasks |
+| Completed navigation | Verify Completed shows completed tasks |
+| Task 4 navigation | Verify each Task 4 sidebar entry opens the correct workspace section |
+
+
 ---
 
 # If Something Fails
@@ -765,6 +866,10 @@ This information helps identify whether the problem is in:
 - Authentication/JWT
 - Task validation
 - Category ownership
+- Project ownership and project/task relationships
+- Task and project attachment upload, size validation, and file access
+- CSV import validation and export
+- Kanban task status updates
 - Admin authorization
 
 ---
