@@ -632,26 +632,42 @@ document.addEventListener("DOMContentLoaded", function () {
       setFilter(button.dataset.filter);
     });
   });
+  // Scroll to the requested dashboard section
+  function scrollToSection(selector) {
+    const section = document.querySelector(selector);
+
+    if (section) {
+      section.scrollIntoView({
+        behavior: "smooth",
+        block: "start",
+      });
+    }
+  }
+  // Dashboard
   if (navDashboard) {
     navDashboard.addEventListener("click", function (event) {
       event.preventDefault();
       setFilter("all");
       setSidebarActive(navDashboard);
+      scrollToSection(".dashboard-welcome");
     });
   }
+  // My Tasks - show all tasks
   if (navMyTasks) {
     navMyTasks.addEventListener("click", function (event) {
       event.preventDefault();
       setFilter("all");
       setSidebarActive(navMyTasks);
+      scrollToSection(".task-section-heading");
     });
   }
-
+  // Completed - show completed tasks
   if (navCompleted) {
     navCompleted.addEventListener("click", function (event) {
       event.preventDefault();
       setFilter("completed");
       setSidebarActive(navCompleted);
+      scrollToSection(".task-section-heading");
     });
   }
 

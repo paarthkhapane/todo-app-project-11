@@ -50,7 +50,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
   let selectedFile = null;
   let lastPreview = null;
-
+  let importCompleted = false;
+  let isImporting = false;
   function getApiRequest() {
     if (window.FlowTask && typeof window.FlowTask.apiRequest === "function") {
       return window.FlowTask.apiRequest;
@@ -116,9 +117,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
   function isValidIsoDate(raw) {
     const val = String(raw || "").trim();
-    const match = /^(\d{4})-(\d{2})-(\d{2})(?:[T\s]\d{2}:\d{2}(?::\d{2})?)?$/.exec(
-      val,
-    );
+    const match =
+      /^(\d{4})-(\d{2})-(\d{2})(?:[T\s]\d{2}:\d{2}(?::\d{2})?)?$/.exec(val);
     if (!match) return false;
     const year = Number(match[1]);
     const month = Number(match[2]);
@@ -262,7 +262,9 @@ document.addEventListener("DOMContentLoaded", function () {
         }
       }
 
-      if (obj.due_date && !isValidIsoDate(obj.due_date)) {
+      if (!obj.due_date) {
+        errors.push("Missing required due_date");
+      } else if (!isValidIsoDate(obj.due_date)) {
         errors.push(`Invalid due_date "${obj.due_date}" (use YYYY-MM-DD)`);
       }
 
@@ -304,7 +306,6 @@ document.addEventListener("DOMContentLoaded", function () {
       countImportedEl.textContent = String(counts.imported ?? 0);
     if (countFailedEl) countFailedEl.textContent = String(counts.failed ?? 0);
   }
-
   function updateImportButtonState() {
     if (!confirmImportBtn) return;
     const isProjectScope = importScopeEl && importScopeEl.value === "project";
@@ -312,10 +313,15 @@ document.addEventListener("DOMContentLoaded", function () {
     const hasValidRows = Boolean(
       lastPreview && lastPreview.ok && lastPreview.validRows.length > 0,
     );
+    // Hide button after successful import
+    confirmImportBtn.hidden = importCompleted;
     confirmImportBtn.disabled =
-      !selectedFile || !hasValidRows || (isProjectScope && !hasProject);
+      isImporting ||
+      importCompleted ||
+      !selectedFile ||
+      !hasValidRows ||
+      (isProjectScope && !hasProject);
   }
-
   function renderPreview(preview) {
     if (!previewSection) return;
     if (!preview) {
@@ -460,7 +466,10 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 
     selectedFile = file;
+    importCompleted = false;
+    isImporting = false;
     if (fileNameEl) fileNameEl.textContent = name;
+    updateImportButtonState();
     if (clearBtn) clearBtn.hidden = false;
 
     try {
@@ -494,6 +503,8 @@ document.addEventListener("DOMContentLoaded", function () {
   function resetImportState() {
     selectedFile = null;
     lastPreview = null;
+    importCompleted = false;
+    isImporting = false;
     if (fileInput) fileInput.value = "";
     if (fileNameEl) fileNameEl.textContent = "No file selected";
     if (clearBtn) clearBtn.hidden = true;
@@ -503,14 +514,24 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   async function confirmImport() {
-    if (!selectedFile || !lastPreview || !lastPreview.ok) return;
+    if (
+      isImporting ||
+      importCompleted ||
+      !selectedFile ||
+      !lastPreview ||
+      !lastPreview.ok
+    )
+      return;
 
     const scope = importScopeEl ? importScopeEl.value : "individual";
     const projectId =
       scope === "project" && importProjectEl ? importProjectEl.value : "";
 
     if (scope === "project" && !projectId) {
-      showImportFeedback("Please select a target project for project import.", "error");
+      showImportFeedback(
+        "Please select a target project for project import.",
+        "error",
+      );
       return;
     }
 
@@ -524,8 +545,9 @@ document.addEventListener("DOMContentLoaded", function () {
     const originalText = confirmImportBtn
       ? confirmImportBtn.textContent
       : "Confirm Import";
+    isImporting = true;
+    updateImportButtonState();
     if (confirmImportBtn) {
-      confirmImportBtn.disabled = true;
       confirmImportBtn.textContent = "Importing...";
     }
     showImportFeedback("Uploading CSV to server...", "info");
@@ -560,7 +582,10 @@ document.addEventListener("DOMContentLoaded", function () {
       const importedCount = Number(data.imported_count) || 0;
       const failedCount =
         Number(data.failed_count) || lastPreview.invalidRows.length;
-
+      // Prevent importing the same CSV again
+      if (importedCount > 0) {
+        importCompleted = true;
+      }
       updateCounters({
         total: lastPreview.rows.length,
         valid: lastPreview.validRows.length,
@@ -594,6 +619,7 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       return false;
     } finally {
+      isImporting = false;
       if (confirmImportBtn) {
         confirmImportBtn.textContent = originalText;
       }
@@ -692,7 +718,11 @@ document.addEventListener("DOMContentLoaded", function () {
     if (projectId) params.set("project_id", projectId);
 
     if (exportServerBtn) exportServerBtn.disabled = true;
-    showFeedback(exportFeedbackEl, "Requesting CSV export from server...", "info");
+    showFeedback(
+      exportFeedbackEl,
+      "Requesting CSV export from server...",
+      "info",
+    );
 
     try {
       const response = await getApiRequest()(
